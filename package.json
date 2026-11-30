@@ -11,12 +11,14 @@
     "db:migrate": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "seed:hardware": "tsx scripts/seed-hardware.ts",
+    "seed:course": "tsx scripts/seed-course.ts",
     "seed:sentinel": "tsx scripts/seed-sentinel.ts",
     "seed:translations": "tsx scripts/seed-translations.ts"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "@tiptap/extension-code": "^3.32.3",
     "@tiptap/extension-highlight": "^3.32.3",
     "@tiptap/extension-image": "^3.32.3",
     "@tiptap/extension-placeholder": "^3.32.3",
@@ -34,6 +36,7 @@
     "marked": "^18.1.3",
     "next": "^16.4.5",
     "nodemailer": "^10.6.0",
+    "pdf-lib": "^1.17.1",
     "pg": "^8.23.1",
     "qrcode": "^1.5.4",
     "react": "^19.3.1",

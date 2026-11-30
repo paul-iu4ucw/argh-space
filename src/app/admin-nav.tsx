@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, BookOpen, MessageSquare, Users, ShieldCheck, ExternalLink, FileText, Newspaper, Radio, Activity, ListChecks, Settings } from "lucide-react";
+import { LayoutDashboard, BookOpen, MessageSquare, Users, ShieldCheck, ExternalLink, FileText, Newspaper, Radio, Activity, ListChecks, Settings, GraduationCap } from "lucide-react";
 
 type Group = { id: number; title: string };
 
@@ -24,6 +24,7 @@ export function AdminNav({ groups, counts, extra }: { groups: Group[]; counts: {
           </div>
         )}
         {item("/admin/novita", <Newspaper size={17} />, "Novità")}
+        {item("/admin/percorso", <GraduationCap size={17} />, "Percorso")}
         {item("/admin/commenti", <MessageSquare size={17} />, "Commenti", counts.comments)}
         <p className="agroup">Utenti</p>
         {item("/admin/utenti", <Users size={17} />, "Utenti", counts.users)}

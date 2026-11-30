@@ -2,9 +2,10 @@
 import { useRef, useState } from "react";
 import type { EditorView } from "@tiptap/pm/view";
 import { uploadImage } from "./upload-image";
-import { useEditor, EditorContent } from "@tiptap/react";
+import { useEditor, EditorContent, Mark } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Image from "@tiptap/extension-image";
+import InlineCode from "@tiptap/extension-code";
 import Placeholder from "@tiptap/extension-placeholder";
 import TextAlign from "@tiptap/extension-text-align";
 import Highlight from "@tiptap/extension-highlight";
@@ -14,6 +15,12 @@ import { TableHeader } from "@tiptap/extension-table-header";
 import { TableCell } from "@tiptap/extension-table-cell";
 import { Bold, Italic, Underline, Strikethrough, Highlighter, Code, List, ListOrdered, Quote, SquareCode, Minus, Link2, Link2Off,
   ImagePlus, ImageIcon, Table2, AlignLeft, AlignCenter, AlignRight, Undo2, Redo2, Rows3, Columns3, Trash2, type LucideIcon } from "lucide-react";
+
+// senza questi l'editor toglierebbe pedici e apici (formule come T<sub>s</sub> o 10<sup>6</sup>) al salvataggio
+const script = (name: string, tag: "sub" | "sup") => Mark.create({ name, parseHTML: () => [{ tag }], renderHTML: () => [tag, 0] });
+const Sub = script("subscript", "sub"), Sup = script("superscript", "sup");
+// il codice di norma esclude ogni altro stile: pedici e apici invece servono nelle formule
+const Formula = InlineCode.extend({ excludes: "bold italic strike underline link highlight" });
 
 function B({ icon: I, title, on, active, disabled }: { icon: LucideIcon; title: string; on: () => void; active?: boolean; disabled?: boolean }) {
   return (
@@ -43,8 +50,8 @@ export function RichEditor({ name, initial }: { name: string; initial: string })
     immediatelyRender: false,
     shouldRerenderOnTransaction: true,
     extensions: [
-      StarterKit.configure({ link: { openOnClick: false, autolink: true } }),
-      Image, Highlight, Placeholder.configure({ placeholder: "Scrivi qui il contenuto della pagina…" }),
+      StarterKit.configure({ code: false, link: { openOnClick: false, autolink: true } }), Formula,
+      Image, Highlight, Sub, Sup, Placeholder.configure({ placeholder: "Scrivi qui il contenuto della pagina…" }),
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       Table.configure({ resizable: false }), TableRow, TableHeader, TableCell,
     ],

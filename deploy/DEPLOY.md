@@ -105,6 +105,7 @@ Se invece parti da zero: salta la copia, crea l'amministratore da `/admin/setup`
 ```bash
 docker compose run --rm tools npm run seed
 docker compose run --rm tools npm run seed:sentinel
+docker compose run --rm tools npm run seed:course
 ```
 
 ## 6. Uso quotidiano

@@ -62,7 +62,7 @@ export function ProfileSettings({ lang, name, role, institute, callsign, club, c
   const { state, onSubmit, pending } = useKeepForm<NonNullable<AccState>>(updateProfile);
   return (
     <form onSubmit={onSubmit} className="tfbox au-form set-form">
-      <h3>{T.sProfile}</h3>
+      <h3><User size={18} /> {T.sProfile}</h3>
       <Field icon={<User size={17} />} name="name" label={T.name} defaultValue={name} required minLength={2} maxLength={40} />
       <ProfileFields lang={lang} role={role} institute={institute} callsign={callsign} club={club} country={country} locale={locale} />
       <Err s={state} lang={lang} /><Ok s={state} text={T.saved} />
@@ -76,7 +76,7 @@ export function PasswordSettings({ lang, twofa }: { lang: L; twofa: boolean }) {
   const [state, action, pending] = useActionState<AccState, FormData>(changePassword, null);
   return (
     <form action={action} className="tfbox au-form set-form">
-      <h3>{T.sPassword}</h3>
+      <h3><Lock size={18} /> {T.sPassword}</h3>
       <Field icon={<Lock size={17} />} name="current" type="password" label={T.current} autoComplete="current-password" required />
       <Field icon={<Lock size={17} />} name="password" type="password" label={T.newPw} autoComplete="new-password" required minLength={8} />
       <Field icon={<Lock size={17} />} name="password2" type="password" label={T.repeatPw} autoComplete="new-password" required minLength={8} />
@@ -92,7 +92,7 @@ export function EmailSettings({ lang, email, pendingEmail, twofa }: { lang: L; e
   const [state, action, pending] = useActionState<AccState, FormData>(requestEmailChange, null);
   return (
     <form action={action} className="tfbox au-form set-form">
-      <h3>{T.sEmail}</h3>
+      <h3><Mail size={18} /> {T.sEmail}</h3>
       <p className="meta">{T.emailNow}: <b>{email}</b></p>
       {pendingEmail && !state?.sent && <p className="meta">{T.pending(pendingEmail)}</p>}
       <input type="hidden" name="lang" value={lang} />

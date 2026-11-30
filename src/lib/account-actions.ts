@@ -76,7 +76,7 @@ export async function updateProfile(_: AccState, f: FormData): Promise<AccState>
   const p = readProfile({ role: s(f, "role"), institute: s(f, "institute"), callsign: s(f, "callsign"), club: s(f, "club"), country: s(f, "country"), locale: s(f, "locale") });
   if (typeof p === "string") return { error: p };
   await prisma.user.update({ where: { id: me.id }, data: { name, role: p.role, institute: p.institute, callsign: p.callsign, club: p.club, country: p.country, locale: p.locale } });
-  revalidatePath("/wiki", "layout"); revalidatePath("/account");
+  revalidatePath("/wiki", "layout"); revalidatePath("/account", "layout");
   return { ok: true };
 }
 
@@ -130,6 +130,6 @@ export async function confirmEmailChange(f: FormData) {
   if (!u || !u.newEmail || !u.newEmailExpires || u.newEmailExpires < new Date()) redirect(`/account/email?err=1&l=${L}`);
   if (await prisma.user.findUnique({ where: { email: u.newEmail }, select: { id: true } })) redirect(`/account/email?err=1&l=${L}`);
   await prisma.user.update({ where: { id: u.id }, data: { email: u.newEmail, newEmail: null, newEmailHash: null, newEmailExpires: null, emailVerifiedAt: u.emailVerifiedAt ?? new Date() } });
-  revalidatePath("/account");
+  revalidatePath("/account", "layout");
   redirect(`/account/email?ok=1&l=${L}`);
 }

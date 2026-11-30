@@ -6,7 +6,7 @@ export const toHtml = (c: string) => (/^\s*</.test(c) || !c.trim() ? c : (marked
 
 export const clean = (html: string) =>
   sanitize(html, {
-    allowedTags: ["h1","h2","h3","h4","p","br","hr","strong","b","em","i","u","s","mark","code","pre","blockquote",
+    allowedTags: ["h1","h2","h3","h4","p","br","hr","strong","b","em","i","u","s","sub","sup","mark","code","pre","blockquote",
       "ul","ol","li","a","img","table","thead","tbody","tr","th","td","colgroup","col","span","div"],
     allowedAttributes: {
       a: ["href", "target", "rel"], img: ["src", "alt", "title"], th: ["colspan", "rowspan", "style"], td: ["colspan", "rowspan", "style"],

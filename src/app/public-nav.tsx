@@ -9,7 +9,7 @@ export async function PublicNav({ active, userActive, links }: { active?: "dashb
   return (
     <SiteNav
       lang={lang} langLabel={t.ui.langLabel} user={me ? { name: me.name } : null} userActive={userActive}
-      links={links ?? [{ href: "/", label: t.ui.nav.home }]}
+      links={[...(links ?? [{ href: "/", label: t.ui.nav.home }]), { href: "/percorso", label: lang === "en" ? "Course" : "Percorso" }]}
       dashboard={{ href: "/dashboard", label: "Dashboard", active: active === "dashboard" }}
       wiki={{ href: wikiUrl, label: t.ui.nav.wiki }}
     />
