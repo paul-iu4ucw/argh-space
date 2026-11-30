@@ -104,7 +104,12 @@ export async function checkCode(store: Store, input: string, setup = false): Pro
   if (!r.secret || (!setup && !r.enabled)) return "bad";
   if (r.lockUntil && r.lockUntil > new Date()) return "locked";
   const code = input.replace(/\s/g, "");
-  const step = matchTotp(decrypt(r.secret), code);
+  // se AUTH_SECRET non è quello con cui il segreto è stato cifrato, il codice dell'app non si può verificare:
+  // restano validi i codici di recupero (sono impronte, non dipendono dalla chiave)
+  let secret: string | null = null;
+  try { secret = decrypt(r.secret); }
+  catch { console.error("2FA: impossibile decifrare il segreto. AUTH_SECRET è diverso da quello usato all'attivazione."); }
+  const step = secret ? matchTotp(secret, code) : null;
   if (step !== null && step > r.lastStep) { await store.set({ lastStep: step, fails: 0, lockUntil: null }); return "ok"; }
   if (!setup && step === null) {
     const h = sha(normRec(code));
@@ -117,7 +122,11 @@ export async function checkCode(store: Store, input: string, setup = false): Pro
 
 // --- passo intermedio del login: password giusta, manca il codice ---
 const PENDING = "argh_2fa_pending";
-const pkey = () => new TextEncoder().encode(process.env.AUTH_SECRET!);
+const pkey = () => {
+  const s = process.env.AUTH_SECRET;
+  if (!s || s.length < 32) throw new Error("AUTH_SECRET mancante o troppo corto (min 32 caratteri)");
+  return new TextEncoder().encode(s);
+};
 export async function setPending(kind: "admin" | "user", uid = 0) {
   const t = await new SignJWT({ kind, uid }).setProtectedHeader({ alg: "HS256" }).setExpirationTime("5m").sign(pkey());
   (await cookies()).set(PENDING, t, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 300 });

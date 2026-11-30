@@ -204,6 +204,7 @@ const en: { [K in keyof Dict]: Dict[K] extends string ? string : Dict[K] } = {
       tableHead: { name: "Name", purpose: "Purpose", duration: "Duration", type: "Type" },
       list: [
         { name: "lang", purpose: "Remembers the language you chose (Italian or English) or that was detected from your browser.", duration: "12 months", type: "Technical · preference · first party" },
+        { name: "theme_mode", purpose: "Remembers the appearance chosen by a registered user (automatic, light or dark).", duration: "12 months", type: "Technical · preference · first party" },
         { name: "cookie_consent", purpose: "Remembers your choice about statistics cookies (accept or decline), so the banner is not shown again.", duration: "6 months", type: "Technical · first party" },
         { name: "argh_user_session", purpose: "Keeps the login session of registered readers, so they can comment. It is created only after signing in or confirming the e-mail.", duration: "30 days", type: "Technical · session · first party" },
         { name: "argh_2fa_pending", purpose: "Remembers for a few minutes that you entered the right password, while waiting for the two-factor code. It is created only for people who turned on 2FA.", duration: "5 minutes", type: "Technical · security · first party" },

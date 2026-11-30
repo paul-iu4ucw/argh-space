@@ -30,8 +30,17 @@ export function LineChart({ pts, max, unit, bands, label, color = "var(--acc)", 
   );
 }
 
-/** Mappa oraria: 7 giorni × 24 ore, colore = indice di qualità medio (verde pulito, rosso disturbato). */
-export function HeatMap({ cells, days, tip }: { cells: { dow: number; hour: number; qualityIndex: number | null; reports: number }[]; days: string[]; tip: (d: string, h: number, q: number | null, n: number) => string }) {
+/** Da 0 (rosso) a 1 (verde). */
+const heatColor = (f: number) => `hsl(${Math.round(Math.max(0, Math.min(1, f)) * 120)} 65% 42%)`;
+
+/**
+ * Mappa oraria: 7 giorni × 24 ore, colore = indice di qualità medio (verde pulito, rosso disturbato).
+ * Scala "abs": 0–100. Scala "rel": tra il valore più basso e il più alto presenti, per far risaltare le differenze.
+ */
+export function HeatMap({ cells, days, tip, scale = "abs" }: { cells: { dow: number; hour: number; qualityIndex: number | null; reports: number }[]; days: string[]; tip: (d: string, h: number, q: number | null, n: number) => string; scale?: "abs" | "rel" }) {
+  const values = cells.map((c) => c.qualityIndex).filter((v): v is number => v !== null);
+  const lo = scale === "rel" && values.length ? Math.min(...values) : 0, hi = scale === "rel" && values.length ? Math.max(...values) : 100;
+  const pos = (q: number) => (hi > lo ? (q - lo) / (hi - lo) : 1); // tutti uguali: nessuna differenza da mostrare
   const order = [1, 2, 3, 4, 5, 6, 0]; // lunedì → domenica
   const get = (d: number, h: number) => cells.find((c) => c.dow === d && c.hour === h);
   return (
@@ -42,10 +51,11 @@ export function HeatMap({ cells, days, tip }: { cells: { dow: number; hour: numb
           <span>{days[i]}</span>
           {Array.from({ length: 24 }, (_, h) => {
             const c = get(d, h), q = c?.qualityIndex ?? null;
-            return <i key={h} title={tip(days[i], h, q, c?.reports ?? 0)} style={{ background: q === null ? "rgba(154,167,199,.12)" : `hsl(${Math.max(0, Math.min(120, (q - 40) * 2))} 65% 42%)` }} />;
+            return <i key={h} title={tip(days[i], h, q, c?.reports ?? 0)} style={{ background: q === null ? "rgba(154,167,199,.12)" : heatColor(pos(q)) }} />;
           })}
         </div>
       ))}
+      <div className="heat-key" aria-hidden><span>{Math.round(lo)}</span><i style={{ background: `linear-gradient(90deg,${[0, 0.25, 0.5, 0.75, 1].map(heatColor).join(",")})` }} /><span>{Math.round(hi)}</span></div>
     </div>
   );
 }

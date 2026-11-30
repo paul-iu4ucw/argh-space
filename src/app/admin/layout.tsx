@@ -6,6 +6,7 @@ import { isAdmin } from "@/lib/auth";
 import { logout } from "@/lib/actions";
 import { prisma } from "@/lib/db";
 import { groupedSections } from "@/lib/wikigroups";
+import { readMaintenance } from "@/lib/maintenance";
 
 import type { Metadata } from "next";
 
@@ -14,6 +15,7 @@ export const metadata: Metadata = { title: "Gestione", robots: { index: false, f
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const admin = await isAdmin();
   const [groups, users, comments] = admin ? await Promise.all([groupedSections(), prisma.user.count(), prisma.comment.count({ where: { status: "pending" } })]) : [[], 0, 0]; // il contatore del menu = da approvare
+  const closed = admin && (await readMaintenance().catch(() => null))?.on;
   return (
     <>
       <header className="nav">
@@ -31,7 +33,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
             <a href="/">Sito</a>
             <form action={logout}><button className="btn ghost small"><LogOut size={14} /> Esci</button></form>
           </>} />
-          <div className="amain">{children}</div>
+          <div className="amain">
+            {closed && <p className="flash err" role="status">Il sito è in manutenzione: i visitatori non lo vedono. <a href="/admin/impostazioni"><u>Impostazioni</u></a></p>}
+            {children}
+          </div>
         </div>
       ) : children}
     </>

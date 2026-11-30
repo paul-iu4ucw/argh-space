@@ -3,9 +3,23 @@
 export type Page = { slug: string; title: string; html: string };
 export type Sec = { slug: string; title: string; icon: string; key: string; pages: Page[] };
 
+const REPO = "https://github.com/paul-iu4ucw/argh-sentinel-1420";
+
 const GITHUB_SPOT = `
 <h2>Scarica lo script</h2>
-<blockquote><p>Spazio riservato. Lo script di acquisizione <code>argh_rfi_monitor.py</code> non si scarica da questo sito: sarà pubblicato su GitHub, insieme alle istruzioni e alle versioni successive. Il collegamento comparirà qui appena il repository sarà online.</p></blockquote>
+<p>Il progetto software di Sentinel 1420 è su GitHub: <a href="${REPO}">github.com/paul-iu4ucw/argh-sentinel-1420</a>. Sul Raspberry Pi si scarica così:</p>
+<pre><code>git clone ${REPO}.git
+cd argh-sentinel-1420
+bash install.sh</code></pre>
+<p>La procedura completa è in <a href="/sentinel-software/installazione-script">Installazione sul Raspberry Pi</a>.</p>
+<h2>Contenuto del repository</h2>
+<table><tbody><tr><th>File</th><th>A cosa serve</th></tr>
+<tr><td><code>argh_rfi_monitor.py</code></td><td>Script di acquisizione</td></tr>
+<tr><td><code>install.sh</code></td><td>Installazione sul Raspberry Pi</td></tr>
+<tr><td><code>requirements.txt</code></td><td>Librerie Python</td></tr>
+<tr><td><code>argh.env.example</code></td><td>Modello di configurazione della stazione</td></tr>
+<tr><td><code>argh-rfi.service</code></td><td>Modello del servizio systemd</td></tr>
+<tr><td><code>docs/</code></td><td>Documento tecnico, specifica di dati e API, versioni dello script</td></tr></tbody></table>
 <p>Versione attuale dello script: 4 (24/11/2026). Il numero di versione è anche nel campo <code>config.script_version</code> di ogni rapporto.</p>`;
 
 export const sections: Sec[] = [
@@ -130,47 +144,39 @@ ${GITHUB_SPOT}
 <p>Nella dashboard pubblica i dati non compaiono da soli. Prima l'amministratore guarda la stazione e, se va bene, la approva: da quel momento è visibile a tutti. Nel tuo account vedi se è «in attesa di approvazione» oppure «visibile nella dashboard».</p>
 <p>Puoi avere fino a 3 stazioni. Se ne elimini una, si cancellano anche i suoi rapporti.</p>` },
       { slug: "installazione-script", title: "Installazione sul Raspberry Pi", html: `
-<p>Completare prima la <a href="/sentinel-hardware/raspberry-pi">configurazione del sistema</a> e collegare l'RTL-SDR.</p>
-<h2>1. Pacchetti e ambiente Python</h2>
-<pre><code>sudo apt install rtl-sdr librtlsdr-dev python3-venv
-mkdir -p /home/admin/argh-rfi &amp;&amp; cd /home/admin/argh-rfi
-python3 -m venv venv
-venv/bin/pip install numpy requests pyrtlsdr "setuptools&lt;81"</code></pre>
-<p>Il limite su <code>setuptools</code> serve perché pyrtlsdr usa ancora <code>pkg_resources</code>, rimosso dalle versioni più recenti.</p>
-<h2>2. Driver e frequenza</h2>
-<ul><li>Disattivare il driver DVB che occupa la chiavetta: <code>echo 'blacklist dvb_usb_rtl28xxu' | sudo tee /etc/modprobe.d/rtl-sdr.conf</code>, poi riavviare.</li><li>Misurare l'errore di frequenza della chiavetta (per esempio con <code>rtl_test -p</code>) e impostarlo in <code>ARGH_PPM</code>.</li></ul>
+<p>Completare prima la <a href="/sentinel-hardware/raspberry-pi">configurazione del sistema</a> e collegare l'RTL-SDR. Programma e installatore sono nel <a href="${REPO}">repository GitHub</a>.</p>
+<blockquote><p>Il bias-tee è attivo in modo predefinito. Se l'antenna è collegata direttamente all'SDR, senza LNA, impostare <code>ARGH_BIAS_TEE="0"</code>.</p></blockquote>
+<h2>1. Scaricare e installare</h2>
+<pre><code>sudo apt install -y git
+git clone ${REPO}.git
+cd argh-sentinel-1420
+bash install.sh
+sudo reboot</code></pre>
+<p><code>install.sh</code> va eseguito dall'utente normale, non come root. Installa i pacchetti, disattiva il driver DVB, crea l'ambiente Python in <code>~/argh-rfi</code>, crea il file <code>argh.env</code> e installa il servizio systemd senza avviarlo.</p>
+<h2>2. Configurazione</h2>
+<pre><code>nano ~/argh-rfi/argh.env</code></pre>
+<p>Compilare almeno <code>ARGH_STATION_ID</code>, <code>ARGH_LAT</code>, <code>ARGH_LON</code>, <code>ARGH_ALT</code>, <code>ARGH_ANTENNA</code>, <code>ARGH_API_KEY</code> e <code>ARGH_PPM</code> (errore di frequenza della chiavetta, da misurare con <code>rtl_test -p</code>). La chiave si ottiene aggiungendo la stazione dal proprio account (vedi <a href="/sentinel-software/aggiungi-la-tua-stazione">Aggiungi la tua stazione</a>). Sta solo in questo file, mai nello script.</p>
 <h2>3. Prove</h2>
-<ol><li>Copiare lo script in <code>/home/admin/argh-rfi/argh_rfi_monitor.py</code>.</li><li>Provarlo con <code>--simulate --once</code> (la simulazione non invia mai).</li><li>Poi con <code>--once --no-send</code> sull'hardware.</li></ol>
-<h2>4. Configurazione e servizio</h2>
-<p>Creare il file <code>/home/admin/argh-rfi/argh.env</code> (<code>chmod 600</code>) con identificativo, coordinate, antenna, guadagno e chiave API. La chiave si ottiene dall'amministratore di argh.space; sta solo in questo file, mai nello script.</p>
-<pre><code>ARGH_STATION_ID="argh-rfi-01"
-ARGH_LAT="44.666"
-ARGH_LON="10.4788"
-ARGH_ALT="121"
-ARGH_ANTENNA="COCO 4 el. verticale"
-ARGH_GAIN="40.2"
-ARGH_API_KEY="..."</code></pre>
-<p>Servizio systemd (<code>/etc/systemd/system/argh-rfi.service</code>):</p>
-<pre><code>[Unit]
-Description=A.R.G.H. monitor RFI 1420 MHz
-After=network-online.target
-Wants=network-online.target
+<pre><code>cd ~/argh-rfi
+set -a; . ./argh.env; set +a
 
-[Service]
-Type=simple
-User=admin
-WorkingDirectory=/home/admin/argh-rfi
-EnvironmentFile=/home/admin/argh-rfi/argh.env
-Environment=PYTHONUNBUFFERED=1
-ExecStart=/home/admin/argh-rfi/venv/bin/python argh_rfi_monitor.py
-Restart=always
-RestartSec=30
+# senza hardware: dati simulati, non invia nulla
+venv/bin/python argh_rfi_monitor.py --simulate --once
 
-[Install]
-WantedBy=multi-user.target</code></pre>
-<p>Attivarlo con <code>sudo systemctl enable --now argh-rfi</code>. Lo script parte al boot e si riavvia da solo in caso di errore. Con un utente diverso da <code>admin</code> vanno adattati <code>User=</code> e i percorsi.</p>
+# con l'SDR: un rapporto di 60 secondi, senza invio
+venv/bin/python argh_rfi_monitor.py --once --no-send --interval 60</code></pre>
+<h2>4. Servizio</h2>
+<pre><code>sudo systemctl enable --now argh-rfi
+systemctl status argh-rfi
+journalctl -u argh-rfi -f</code></pre>
+<p>Il servizio parte al boot e si riavvia da solo in caso di errore.</p>
+<h2>Aggiornamento</h2>
+<pre><code>cd ~/argh-sentinel-1420
+git pull
+bash install.sh</code></pre>
+<p>Il file <code>argh.env</code> non viene sovrascritto.</p>
 <h2>Dati conservati sul Raspberry Pi</h2>
-<table><tbody><tr><th>File (in /home/admin/argh_rfi)</th><th>Contenuto</th></tr>
+<table><tbody><tr><th>File (in ~/argh_rfi)</th><th>Contenuto</th></tr>
 <tr><td><code>reports.jsonl</code></td><td>Tutti i rapporti generati, uno per riga: copia locale completa</td></tr>
 <tr><td><code>queue.jsonl</code></td><td>Rapporti non ancora consegnati, fino a 500</td></tr>
 <tr><td><code>rejected.jsonl</code></td><td>Rapporti rifiutati in modo definitivo (400, 413, 422)</td></tr>

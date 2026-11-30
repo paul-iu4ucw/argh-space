@@ -141,7 +141,7 @@ Le stazioni di monitoraggio a 1420 MHz (Raspberry Pi + RTL-SDR, script `argh_rfi
 | `401` | chiave mancante, errata o stazione disattivata |
 | `5xx` | errore del server: lo script ritenta |
 
-**`GET /api/v1/rfi/summary`** (riservato a utenti registrati e admin, come la pagina `/dashboard`: gli altri visitatori vedono «Dashboard in costruzione»): senza parametri l'elenco delle stazioni attive con ultimo stato; con `?station=argh-rfi-01&days=7|30` stato, andamento (orario a 7 giorni, giornaliero a 30), mappa oraria (ora italiana), segnali ricorrenti, finestre pulite (classe A, 24 h) e salute del Raspberry. Una stazione è «non raggiungibile» se non arrivano rapporti da più di 90 minuti. La posizione pubblica è arrotondata a 2 decimali (≈ 1 km).
+**`GET /api/v1/rfi/summary`** (stesso accesso della pagina `/dashboard`: pubblica oppure solo per utenti registrati e admin, secondo *Gestione > Impostazioni*; quando è riservata gli altri vedono «Dashboard in costruzione». Solo stazioni approvate): senza parametri l'elenco delle stazioni attive con ultimo stato; con `?station=argh-rfi-01&days=7|30` stato, andamento (orario a 7 giorni, giornaliero a 30), mappa oraria (ora italiana), segnali ricorrenti, finestre pulite (classe A, 24 h) e salute del Raspberry. Una stazione è «non raggiungibile» se non arrivano rapporti da più di 90 minuti. La posizione pubblica è arrotondata a 2 decimali (≈ 1 km).
 
 Tabelle: `rfi_stations`, `rfi_reports` (una colonna per metrica + `raw_json`), `rfi_signals`. La logica sta in `src/lib/rfi*.ts`; `npx tsx scripts/check-rfi.ts` verifica il validatore.
 

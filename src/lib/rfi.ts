@@ -101,6 +101,21 @@ export async function recurringSignals(stationDbId: number, days = 30, limit = 1
   return rows.map((r) => ({ freqMhz: r.f, reports: Number(r.n), avgOccupancyPct: num(r.occ), maxExcessDb: num(r.ex), inProtectedBand: r.prot }));
 }
 
+/** Spurie note della stazione (multipli del clock del ricevitore): lo script le esclude già dall'indice. */
+export async function instrumentSpurs(stationDbId: number, days = 30) {
+  const since = new Date(Date.now() - days * 86400_000);
+  const rows = await prisma.$queryRaw<{ f: number; n: bigint; occ: number; ex: number }[]>`
+    SELECT ROUND((e->>'freq_mhz')::numeric, 2)::float AS f, COUNT(*) AS n, AVG((e->>'occupancy_pct')::numeric)::float AS occ, MAX((e->>'max_excess_db')::numeric)::float AS ex
+    FROM rfi_reports r, jsonb_array_elements(CASE WHEN jsonb_typeof(r.raw_json::jsonb->'instrument_spurs') = 'array' THEN r.raw_json::jsonb->'instrument_spurs' ELSE '[]'::jsonb END) e
+    WHERE r.station_id=${stationDbId} AND r.valid AND r.period_start >= ${since}
+    GROUP BY 1 ORDER BY n DESC, f LIMIT 20`;
+  return rows.map((r) => ({ freqMhz: r.f, reports: Number(r.n), avgOccupancyPct: num(r.occ), maxExcessDb: num(r.ex) }));
+}
+
+/** Quanti rapporti validi ci sono nel periodo: serve a dire «in 3 rapporti su 180». */
+export const reportCount = (stationDbId: number, days = 30) =>
+  prisma.rfiReport.count({ where: validSince(stationDbId, new Date(Date.now() - days * 86400_000)) });
+
 /** Finestre pulite: periodi consecutivi di classe A nelle ultime 24 ore (rapporti contigui uniti). */
 export async function cleanWindows(stationDbId: number, hours = 24) {
   const rows = await prisma.rfiReport.findMany({
@@ -127,12 +142,12 @@ export async function healthSeries(stationDbId: number, hours = 24) {
 
 /** Tutto insieme, per l'endpoint pubblico e per la futura pagina del sito. */
 export async function stationSummary(st: { id: number; stationId: string; name: string; lat: number | null; lon: number | null; lastSeenAt: Date | null }, days: number, tz = "Europe/Rome") {
-  const [status, tr, hm, sig, win, health] = await Promise.all([
-    stationStatus(st), trend(st.id, days), hourlyMap(st.id, 30, tz), recurringSignals(st.id, 30), cleanWindows(st.id, 24), healthSeries(st.id, 24),
+  const [status, tr, hm, sig, win, health, spurs, total] = await Promise.all([
+    stationStatus(st), trend(st.id, days), hourlyMap(st.id, 30, tz), recurringSignals(st.id, 30), cleanWindows(st.id, 24), healthSeries(st.id, 24), instrumentSpurs(st.id, 30), reportCount(st.id, 30),
   ]);
   return {
     station: { id: st.stationId, name: st.name, ...publicPosition(st) },
-    status, trend: tr, hourlyMap: hm, recurringSignals: sig, cleanWindows: win, health,
+    status, trend: tr, hourlyMap: hm, recurringSignals: sig, cleanWindows: win, health, instrumentSpurs: spurs, reports30d: total,
   };
 }
 

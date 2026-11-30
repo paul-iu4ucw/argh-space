@@ -8,10 +8,22 @@ import { Icon } from "./icons";
 type Sec = { project: string; title: string; slug: string; icon: string; lang: string; pages: { title: string; slug: string }[] };
 type Labels = { search: string; noResults: string; menu: string; home: string; projects: Record<string, string> };
 
+const CLOSED_KEY = "wiki-closed-projects";
+
 export function WikiNav({ base, sections, defaultLang, labels, extra }: { extra?: React.ReactNode; base: string; sections: Sec[]; defaultLang: string; labels: Record<string, Labels> }) {
   const path = usePathname();
   const [q, setQ] = useState("");
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  // progetti (Radiotelescopio, Sentinel) chiusi dal visitatore: la scelta resta nel suo browser
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    try { const saved = JSON.parse(localStorage.getItem(CLOSED_KEY) ?? "{}"); setClosed((c) => ({ ...saved, ...c })); } catch {}
+  }, []);
+  const setProject = (project: string, value: boolean) => setClosed((c) => {
+    const next = { ...c, [project]: value };
+    try { localStorage.setItem(CLOSED_KEY, JSON.stringify(next)); } catch {}
+    return next;
+  });
   const href = (s: Sec, p?: { slug: string }) => `${base}/${s.slug}${p ? "/" + p.slug : ""}`;
 
   // La lingua dell'indice segue la pagina aperta; altrimenti quella scelta dal visitatore.
@@ -20,7 +32,10 @@ export function WikiNav({ base, sections, defaultLang, labels, extra }: { extra?
   const L = labels[lang] ?? labels[defaultLang];
 
   useEffect(() => {
-    if (active) setOpen((o) => ({ ...o, [active.slug]: true }));
+    if (!active) return;
+    setOpen((o) => ({ ...o, [active.slug]: true }));
+    // aprendo una pagina il suo progetto si riapre
+    setClosed((c) => ({ ...c, [active.project]: false }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path]);
 
@@ -44,14 +59,21 @@ export function WikiNav({ base, sections, defaultLang, labels, extra }: { extra?
         {filtered.length === 0 && <p className="meta">{L.noResults}</p>}
         {filtered.map((s, i) => {
           const expanded = !!q.trim() || open[s.slug];
+          const first = s.project !== filtered[i - 1]?.project;
+          const hidden = !q.trim() && !!closed[s.project]; // durante la ricerca si vede tutto
+          if (hidden && !first) return null;
           return (
             <div key={s.slug} className="grp">
-              {s.project !== filtered[i - 1]?.project && <p className="grp-proj">{L.projects[s.project] ?? s.project}</p>}
-              <button className="grp-h" onClick={() => setOpen({ ...open, [s.slug]: !open[s.slug] })} aria-expanded={expanded}>
+              {first && (
+                <button type="button" className="grp-proj" onClick={() => setProject(s.project, !closed[s.project])} aria-expanded={!hidden}>
+                  <span>{L.projects[s.project] ?? s.project}</span><ChevronDown size={15} className={hidden ? "" : "rot"} />
+                </button>
+              )}
+              {!hidden && <button className="grp-h" onClick={() => setOpen({ ...open, [s.slug]: !open[s.slug] })} aria-expanded={expanded}>
                 <Icon name={s.icon} size={16} /><span>{s.title}</span>
                 <ChevronDown size={15} className={expanded ? "rot" : ""} />
-              </button>
-              {expanded && (
+              </button>}
+              {!hidden && expanded && (
                 <div className="grp-b">
                   {s.pages.map((p) => (
                     <Link key={p.slug} href={href(s, p)} className={path === href(s, p) ? "on" : ""}>{p.title}</Link>

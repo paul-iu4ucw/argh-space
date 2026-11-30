@@ -1,7 +1,8 @@
 "use client";
-import { useCallback, useState } from "react";
-import { Pencil } from "lucide-react";
-import { adminUpdateUser, type UserEditState } from "@/lib/actions";
+import { useActionState, useCallback, useState } from "react";
+import { BadgeCheck, Pencil, Send, Trash2 } from "lucide-react";
+import { adminDeleteUser, adminResendVerification, adminUpdateUser, adminVerifyUser, type UserEditState } from "@/lib/actions";
+import { ConfirmButton } from "../../confirm-button";
 import { ROLES, roleLabel, needsInstitute } from "@/lib/roles";
 import { useKeepForm } from "../../use-form";
 import { Modal } from "../rfi/forms";
@@ -9,6 +10,7 @@ import { Modal } from "../rfi/forms";
 export type UserSheet = {
   id: number; name: string; email: string; role: string; institute: string; callsign: string; club: string; country: string; locale: string; mailConsent: boolean;
   info: [string, string][];
+  verified: boolean; leaving: boolean; comments: number;
 };
 export type MailRow = { key: string; when: string; what: string; to: string; status: string; ok: boolean; error?: string };
 type Countries = (readonly [string, string])[];
@@ -43,13 +45,26 @@ function Data({ u, countries }: { u: UserSheet; countries: Countries }) {
   );
 }
 
+function Resend({ id }: { id: number }) {
+  const [state, action, pending] = useActionState<UserEditState, FormData>(adminResendVerification, null);
+  return (
+    <form action={action}><input type="hidden" name="id" value={id} />
+      <p>Rinvia il messaggio con il link di conferma. Il link precedente smette di valere.</p>
+      <button className="btn small ghost" disabled={pending}><Send size={15} /> {pending ? "Invio…" : "Rinvia email di conferma"}</button>
+      {state?.error && <p className="upop-err" role="alert">{state.error}</p>}
+      {state?.ok && <p role="status">Email di conferma rinviata.</p>}
+    </form>
+  );
+}
+
 function Body({ u, countries, mails }: { u: UserSheet; countries: Countries; mails: MailRow[] | null }) {
-  const [tab, setTab] = useState<"data" | "mail">("data");
+  const [tab, setTab] = useState<"data" | "mail" | "act">("data");
   return (
     <div className="adlg-body">
       <div className="upop-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "data"} onClick={() => setTab("data")}>Dati</button>
         <button type="button" role="tab" aria-selected={tab === "mail"} onClick={() => setTab("mail")}>Email{mails ? ` (${mails.length})` : ""}</button>
+        <button type="button" role="tab" aria-selected={tab === "act"} onClick={() => setTab("act")}>Azioni</button>
       </div>
       {/* il modulo resta montato: cambiando scheda non si perde quello che si è scritto */}
       <div hidden={tab !== "data"}><Data u={u} countries={countries} /></div>
@@ -61,6 +76,19 @@ function Body({ u, countries, mails }: { u: UserSheet; countries: Countries; mai
               <span className={`badge ${m.ok ? "ok" : "draft"}`}>{m.status}</span>
             </li>
           ))}</ul>)}
+      {tab === "act" && (
+        <div className="upop-actions">
+          {!u.verified && !u.leaving && <Resend id={u.id} />}
+          {!u.verified && !u.leaving && (
+            <form action={adminVerifyUser}><input type="hidden" name="id" value={u.id} />
+              <p>L&apos;email non è confermata. Segnandola confermata l&apos;account diventa attivo e non viene più eliminato in automatico.</p>
+              <button className="btn small ghost"><BadgeCheck size={15} /> Segna email come confermata</button></form>
+          )}
+          <form action={adminDeleteUser}><input type="hidden" name="id" value={u.id} />
+            <p>Elimina l&apos;account e i suoi commenti. L&apos;operazione non si può annullare.</p>
+            <ConfirmButton className="btn small danger" message={`Eliminare ${u.name} e i suoi ${u.comments} commenti${u.leaving ? " subito" : ""}?`}><Trash2 size={15} /> {u.leaving ? "Elimina subito" : "Elimina utente"}</ConfirmButton></form>
+        </div>
+      )}
     </div>
   );
 }

@@ -103,10 +103,10 @@ function ScaleView({ D, loc, T }: { D: number; loc: string; T: ReturnType<typeof
     <section className="sim-scale">
       <h3>{T.scale.title}</h3>
       <svg viewBox={`${x0} ${top} ${totalW} ${totalH}`} role="img" aria-label={T.scale.alt} preserveAspectRatio="xMidYMax meet">
-        <defs><radialGradient id="dishg" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="#8b6cff" stopOpacity=".55" /><stop offset="1" stopColor="#29b6f6" stopOpacity=".25" /></radialGradient></defs>
-        <line x1={x0} x2={x0 + totalW} y1={0} y2={0} stroke="#1c2547" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+        <defs><radialGradient id="dishg" cx=".5" cy=".5" r=".5"><stop offset="0" stopColor="var(--acc2)" stopOpacity=".55" /><stop offset="1" stopColor="var(--acc)" stopOpacity=".25" /></radialGradient></defs>
+        <line x1={x0} x2={x0 + totalW} y1={0} y2={0} stroke="var(--line)" strokeWidth={2} vectorEffect="non-scaling-stroke" />
         {/* persona */}
-        <g fill="#e9eefc">
+        <g fill="var(--fg)">
           <circle cx={0} cy={y(1.62)} r={0.11} />
           <rect x={-0.21} y={y(1.5)} width={0.42} height={0.62} rx={0.1} />
           <rect x={-0.3} y={y(1.45)} width={0.08} height={0.6} rx={0.04} /><rect x={0.22} y={y(1.45)} width={0.08} height={0.6} rx={0.04} />
@@ -118,16 +118,16 @@ function ScaleView({ D, loc, T }: { D: number; loc: string; T: ReturnType<typeof
           return (
             <g key={i} opacity={ghost ? 0.75 : 1}>
               <rect x={cx - Math.max(0.05, d * 0.015)} y={y(cy)} width={Math.max(0.1, d * 0.03)} height={cy} fill="#3a4672" />
-              <circle cx={cx} cy={y(cy)} r={r} fill="url(#dishg)" stroke={ghost ? "#9aa7c7" : "#29b6f6"} strokeWidth={2} strokeDasharray={ghost ? "6 4" : undefined} vectorEffect="non-scaling-stroke" />
-              <circle cx={cx} cy={y(cy)} r={r * 0.5} fill="none" stroke="#29b6f6" strokeOpacity={0.35} strokeWidth={1} vectorEffect="non-scaling-stroke" />
-              {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <line key={k} x1={cx} y1={y(cy)} x2={cx + r * Math.cos((k * Math.PI) / 4)} y2={y(cy) + r * Math.sin((k * Math.PI) / 4)} stroke="#29b6f6" strokeOpacity={0.25} strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+              <circle cx={cx} cy={y(cy)} r={r} fill="url(#dishg)" stroke={ghost ? "#9aa7c7" : "var(--acc)"} strokeWidth={2} strokeDasharray={ghost ? "6 4" : undefined} vectorEffect="non-scaling-stroke" />
+              <circle cx={cx} cy={y(cy)} r={r * 0.5} fill="none" stroke="var(--acc)" strokeOpacity={0.35} strokeWidth={1} vectorEffect="non-scaling-stroke" />
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => <line key={k} x1={cx} y1={y(cy)} x2={cx + r * Math.cos((k * Math.PI) / 4)} y2={y(cy) + r * Math.sin((k * Math.PI) / 4)} stroke="var(--acc)" strokeOpacity={0.25} strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
               <circle cx={cx} cy={y(cy)} r={Math.max(0.05, r * 0.04)} fill="#fff" />
             </g>
           );
         })}
       </svg>
       <ul className="sim-legend">
-        <li><i style={{ background: "#e9eefc" }} />{T.scale.person}</li>
+        <li><i style={{ background: "var(--fg)" }} />{T.scale.person}</li>
         {items.map((d, i) => <li key={i}><i className={both && i === 0 ? "ghost" : ""} />{name(d, i)}</li>)}
       </ul>
       <p>{T.scale.times(nf(D / PERSON, 1, loc), nf(Math.PI * (D / 2) ** 2, D < 10 ? 1 : 0, loc))}</p>

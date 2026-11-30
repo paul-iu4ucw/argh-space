@@ -6,6 +6,10 @@ import { siteUrl } from "@/lib/seo";
 import { CookieBanner } from "./cookie-banner";
 import { AdminFab } from "./admin-fab";
 import { isAdmin } from "@/lib/auth";
+import { cookies } from "next/headers";
+import { themeSettings } from "@/lib/theme-store";
+import { currentUser } from "@/lib/user-auth";
+import { MODE_COOKIE, MODES, themeCss, type Mode } from "@/lib/themes";
 
 // Play: titoli e menu. next/font la scarica in fase di build e la serve dal nostro dominio: nessuna richiesta a Google dal browser.
 const play = Play({ subsets: ["latin", "latin-ext"], weight: ["400", "700"], variable: "--font-play", display: "swap" });
@@ -37,9 +41,15 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const { lang, t } = await getContent();
   const admin = await isAdmin().catch(() => false);
+  const { active: theme } = await themeSettings();
+  // chiaro/scuro: solo per gli utenti collegati (di partenza segue il dispositivo); gli altri vedono la versione scura
+  const user = await currentUser().catch(() => null);
+  const saved = (await cookies()).get(MODE_COOKIE)?.value as Mode | undefined;
+  const mode: Mode = !user ? "dark" : saved && MODES.includes(saved) ? saved : "auto";
   return (
-    <html lang={lang} className={play.variable} data-scroll-behavior="smooth">
+    <html lang={lang} data-theme={theme.id} data-mode={mode} className={play.variable} data-scroll-behavior="smooth">
       <body>
+        <style dangerouslySetInnerHTML={{ __html: themeCss(theme) }} />
         {children}
         {admin && <AdminFab />}
         <CookieBanner {...t.legal.banner} siteHost={new URL(siteUrl).hostname} />

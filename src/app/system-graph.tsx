@@ -30,7 +30,7 @@ const LAYOUT: Record<Mode, { w: number; h: number; nw: number; nh: number; pos: 
       mount: { x: 14, y: 455 }, rfiAnt: { x: 14, y: 555 }, rfiStation: { x: 14, y: 625 }, cloud: { x: 14, y: 695 } },
   },
 };
-const COLOR: Record<Group, string> = { signal: "#29b6f6", control: "#8b6cff", rfi: "#e0a21b" };
+const COLOR: Record<Group, string> = { signal: "var(--acc)", control: "var(--acc2)", rfi: "#e0a21b" };
 
 type Rect = P & { w: number; h: number };
 const cx = (r: Rect) => r.x + r.w / 2, cy = (r: Rect) => r.y + r.h / 2;

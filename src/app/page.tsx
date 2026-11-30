@@ -170,12 +170,12 @@ export default async function Home() {
             <Reveal>
               <figure className="chart">
                 <svg viewBox="0 0 400 220" role="img" aria-label={c.hi.aria}>
-                  <defs><linearGradient id="hg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#29b6f6" stopOpacity=".5"/><stop offset="1" stopColor="#29b6f6" stopOpacity="0"/></linearGradient></defs>
-                  <g stroke="#1c2547" fill="none"><path d="M40 20V180H380"/>{[0,1,2,3,4].map(i=><path key={i} d={`M${40+i*85} 180v5`}/>)}</g>
+                  <defs><linearGradient id="hg" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--acc)" stopOpacity=".5"/><stop offset="1" stopColor="var(--acc)" stopOpacity="0"/></linearGradient></defs>
+                  <g stroke="var(--line)" fill="none"><path d="M40 20V180H380"/>{[0,1,2,3,4].map(i=><path key={i} d={`M${40+i*85} 180v5`}/>)}</g>
                   <path d="M40 175 C80 172 100 170 120 160 S150 120 175 120 S200 40 225 38 S250 110 265 112 S290 150 310 158 S350 172 380 174 V180 H40Z" fill="url(#hg)"/>
-                  <path d="M40 175 C80 172 100 170 120 160 S150 120 175 120 S200 40 225 38 S250 110 265 112 S290 150 310 158 S350 172 380 174" fill="none" stroke="#29b6f6" strokeWidth="2.5"/>
-                  <g fill="#b8c3df" fontSize="11" textAnchor="middle">{["-100","-50","0","+50","+100"].map((t,i)=><text key={t} x={40+i*85} y="200">{t}</text>)}<text x="210" y="216">{c.chart.axisX}</text></g>
-                  <text x="232" y="32" fill="#fff" fontSize="11">{c.hi.peak}</text>
+                  <path d="M40 175 C80 172 100 170 120 160 S150 120 175 120 S200 40 225 38 S250 110 265 112 S290 150 310 158 S350 172 380 174" fill="none" stroke="var(--acc)" strokeWidth="2.5"/>
+                  <g fill="var(--mute)" fontSize="11" textAnchor="middle">{["-100","-50","0","+50","+100"].map((t,i)=><text key={t} x={40+i*85} y="200">{t}</text>)}<text x="210" y="216">{c.chart.axisX}</text></g>
+                  <text x="232" y="32" fill="var(--fg)" fontSize="11">{c.hi.peak}</text>
                 </svg>
                 <figcaption>{c.hi.caption}</figcaption>
               </figure>

@@ -6,8 +6,9 @@ export type Prefs = {
   tz: "rome" | "utc";       // fuso orario di date, ore e mappa oraria
   clock: "24" | "12";       // formato dell'ora
   days: 7 | 30;             // periodo predefinito dell'andamento
+  heat: "abs" | "rel";      // colori della mappa oraria: scala 0–100 oppure tra minimo e massimo dei dati
 };
-export const DEFAULT_PREFS: Prefs = { temp: "c", freq: "mhz", uptime: "h", tz: "rome", clock: "24", days: 7 };
+export const DEFAULT_PREFS: Prefs = { temp: "c", freq: "mhz", uptime: "h", tz: "rome", clock: "24", days: 7, heat: "rel" };
 export const PREFS_COOKIE = "dash_prefs";
 export const prefsKey = (uid: number) => `dash_prefs:${uid}`;
 
@@ -18,7 +19,7 @@ export function sanitize(o: unknown): Prefs {
   return {
     temp: pick(r.temp, ["c", "f"], DEFAULT_PREFS.temp), freq: pick(r.freq, ["mhz", "ghz"], DEFAULT_PREFS.freq),
     uptime: pick(r.uptime, ["h", "d"], DEFAULT_PREFS.uptime), tz: pick(r.tz, ["rome", "utc"], DEFAULT_PREFS.tz),
-    clock: pick(r.clock, ["24", "12"], DEFAULT_PREFS.clock), days: Number(r.days) === 30 ? 30 : 7,
+    clock: pick(r.clock, ["24", "12"], DEFAULT_PREFS.clock), days: Number(r.days) === 30 ? 30 : 7, heat: pick(r.heat, ["abs", "rel"], DEFAULT_PREFS.heat),
   };
 }
 export function parsePrefs(json: string | null | undefined): Prefs {

@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { CalendarDays, Code, Cpu, Mail, Menu, Rocket, X } from "lucide-react";
 import { LangSelect } from "./lang-select";
 import { UserMenu } from "./user-menu";
+
+const SECTION_ICONS: Record<string, typeof Rocket> = { "#progetto": Rocket, "#sistema": Cpu, "#piano": CalendarDays, "#open": Code, "#contatti": Mail };
 
 type Props = {
   links: { href: string; label: string }[];
@@ -50,7 +52,9 @@ export function SiteNav({ links, wiki, dashboard, user, userActive, spy, lang, l
       <nav id="site-menu" className={`menu ${open ? "open" : ""}`}>
         {links.map((l) => {
           const on = !!spy && (l.href === "/" ? section === "" : l.href === `#${section}`);
-          return <a key={l.href} href={l.href} className={on ? "on" : ""} aria-current={on ? "page" : undefined} onClick={() => setOpen(false)}>{l.label}</a>;
+          // le sezioni della pagina (#ancora) nel menu mobile stanno in elenco, con l'icona, come nella wiki
+          const sub = l.href.startsWith("#"), Ico = SECTION_ICONS[l.href];
+          return <a key={l.href} href={l.href} className={`${sub ? "sub" : ""} ${on ? "on" : ""}`.trim()} aria-current={on ? "page" : undefined} onClick={() => setOpen(false)}>{Ico && <Ico size={16} aria-hidden />}{l.label}</a>;
         })}
         <span className="msep" aria-hidden />
         {dashboard && <a href={dashboard.href} className={dashboard.active ? "on" : ""} aria-current={dashboard.active ? "page" : undefined} onClick={() => setOpen(false)}>{dashboard.label}</a>}

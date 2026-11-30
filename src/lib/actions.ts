@@ -7,6 +7,8 @@ import { prisma, slugify } from "./db";
 import { clean, toHtml } from "./content";
 import { dropUserPrefs } from "./dash-store";
 import { sendVerification } from "./verification";
+import { MAINTENANCE_KEY, MESSAGE_KEY } from "./maintenance";
+import { DASH_PUBLIC_KEY } from "./dash-access";
 import { siteUrl } from "./seo";
 import { isCountry, readProfile } from "./roles";
 import { adminStore, checkCode, clearPending, readPending, setPending } from "./twofa";
@@ -198,19 +200,15 @@ export async function adminVerifyUser(f: FormData) {
   revUsers();
 }
 /** Rinvia l'email di conferma a un utente non ancora confermato (al massimo una al minuto). */
-export async function adminResendVerification(f: FormData) {
+export async function adminResendVerification(_: UserEditState, f: FormData): Promise<UserEditState> {
   await guard();
   const u = await prisma.user.findUnique({ where: { id: num(f, "id") } });
-  let m = "gone";
-  if (u && !u.emailVerifiedAt && !u.deleteAt) {
-    if (u.verifySentAt && Date.now() - u.verifySentAt.getTime() < 60_000) m = "wait";
-    else {
-      try { await sendVerification(u, u.locale === "en" ? "en" : "it", siteUrl, "admin_verify"); m = "sent"; }
-      catch (e) { console.error("invio email", e); m = "mail"; }
-    }
-  }
+  if (!u || u.emailVerifiedAt || u.deleteAt) return { error: "L'account non esiste più o è già confermato." };
+  if (u.verifySentAt && Date.now() - u.verifySentAt.getTime() < 60_000) return { error: "Un messaggio è appena partito: attendi un minuto prima di rinviarlo." };
+  try { await sendVerification(u, u.locale === "en" ? "en" : "it", siteUrl, "admin_verify"); }
+  catch (e) { console.error("invio email", e); revUsers(); return { error: "Invio non riuscito: controlla le impostazioni SMTP e riprova." }; }
   revUsers();
-  redirect(`/admin/utenti?m=${m}`);
+  return { ok: true };
 }
 export type UserEditState = { ok?: boolean; error?: string } | null;
 /** Modifica dei dati di un utente dalla sua scheda. Il consenso alle email si può solo revocare: lo dà l'interessato. */
@@ -243,6 +241,22 @@ export async function adminUpdateUser(_: UserEditState, f: FormData): Promise<Us
   });
   revUsers();
   return { ok: true };
+}
+/** Impostazioni: apre o chiude il sito per manutenzione e salva il messaggio per i visitatori. */
+export async function saveMaintenance(f: FormData) {
+  await guard();
+  const values: [string, string][] = [[MAINTENANCE_KEY, str(f, "on") === "1" ? "1" : "0"], [MESSAGE_KEY, str(f, "message").slice(0, 300)]];
+  for (const [key, value] of values) await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
+  revalidatePath("/admin", "layout");
+  redirect("/admin/impostazioni?ok=1");
+}
+/** Impostazioni: dashboard pubblica oppure riservata agli utenti registrati. */
+export async function saveDashboardAccess(f: FormData) {
+  await guard();
+  const value = str(f, "public") === "1" ? "1" : "0";
+  await prisma.setting.upsert({ where: { key: DASH_PUBLIC_KEY }, create: { key: DASH_PUBLIC_KEY, value }, update: { value } });
+  revalidatePath("/dashboard", "layout"); revalidatePath("/admin", "layout");
+  redirect("/admin/impostazioni?ok=1");
 }
 /** Soccorso per chi ha perso telefono e codici di recupero. */
 export async function adminResetUser2fa(f: FormData) {

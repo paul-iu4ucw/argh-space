@@ -22,7 +22,7 @@ export const graphText: Record<"it" | "en", GraphText> = {
       mount: { title: "Puntamento", sub: "attuatori DC", text: "Attuatori DC comandati da Arduino o Raspberry Pi muovono la parabola; Stellarium e GPredict dicono dove puntare.", specs: ["Arduino o Raspberry Pi", "Stellarium · GPredict"] },
       rfiAnt: { title: "Antenna RFI", sub: "COCO 8 elementi", text: "Un'antenna dedicata ascolta la banda dell'idrogeno e i suoi margini per misurare le interferenze del luogo.", specs: ["Banda 1396–1432 MHz"] },
       rfiStation: { title: "Stazione RFI", sub: "RTL-SDR + Raspberry Pi", text: "Scansiona la banda in continuo e ogni 30 minuti riassume le misure in un rapporto: indice di qualità, occupazione, rumore di fondo.", specs: ["Rapporto ogni 30 minuti", "Indice di qualità 0–100 (classi A–D)"] },
-      cloud: { title: "argh.space", sub: "API e dashboard", text: "Riceve i rapporti delle stazioni e li mostra nella dashboard: stato, andamento, orari più puliti e segnali ricorrenti.", specs: ["Dati per gli utenti registrati"], link: { href: "/dashboard", label: "Apri la dashboard →" } },
+      cloud: { title: "argh.space", sub: "API e dashboard", text: "Riceve i rapporti delle stazioni e li mostra nella dashboard: stato, andamento, orari più puliti e segnali ricorrenti.", specs: ["Dati delle stazioni"], link: { href: "/dashboard", label: "Apri la dashboard →" } },
     },
   },
   en: {
@@ -41,7 +41,7 @@ export const graphText: Record<"it" | "en", GraphText> = {
       mount: { title: "Pointing", sub: "DC actuators", text: "DC actuators driven by Arduino or Raspberry Pi move the dish; Stellarium and GPredict tell it where to point.", specs: ["Arduino or Raspberry Pi", "Stellarium · GPredict"] },
       rfiAnt: { title: "RFI antenna", sub: "8-element COCO", text: "A dedicated antenna listens to the hydrogen band and its margins to measure the interference at the site.", specs: ["Band 1396–1432 MHz"] },
       rfiStation: { title: "RFI station", sub: "RTL-SDR + Raspberry Pi", text: "It scans the band continuously and every 30 minutes summarises the measurements in a report: quality index, occupancy, noise floor.", specs: ["Report every 30 minutes", "Quality index 0–100 (classes A–D)"] },
-      cloud: { title: "argh.space", sub: "API and dashboard", text: "It receives the stations' reports and shows them in the dashboard: status, trend, cleanest hours and recurring signals.", specs: ["Data for registered users"], link: { href: "/dashboard", label: "Open the dashboard →" } },
+      cloud: { title: "argh.space", sub: "API and dashboard", text: "It receives the stations' reports and shows them in the dashboard: status, trend, cleanest hours and recurring signals.", specs: ["Station data"], link: { href: "/dashboard", label: "Open the dashboard →" } },
     },
   },
 };

@@ -18,6 +18,9 @@ export function HiChart({ labels }: { labels: { aria: string; caption: string; a
       { a: .25, c: 0.62, w: 0.1, fa: rnd(.3, .7), fc: rnd(.2, .5), pa: rnd(0, 6), pc: rnd(0, 6) },
     ];
     const avg = new Float32Array(N); let raf = 0, w = 0, h = 0;
+    // colori del tema attivo
+    const css = getComputedStyle(document.documentElement), v = (n: string) => css.getPropertyValue(n).trim();
+    const acc = v("--acc"), accRgb = v("--acc-rgb"), acc2Rgb = v("--acc2-rgb");
     const resize = () => {
       const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
       w = r.width; h = r.height; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -28,7 +31,7 @@ export function HiChart({ labels }: { labels: { aria: string; caption: string; a
       const t = ms / 1000;
       ctx.clearRect(0, 0, w, h);
       const L = 46, R = 28, T = 14, B = 34, pw = w - L - R, ph = h - T - B;
-      ctx.strokeStyle = "rgba(154,167,199,.14)"; ctx.fillStyle = "#9aa7c7"; ctx.lineWidth = 1; ctx.font = "11px system-ui";
+      ctx.strokeStyle = "rgba(154,167,199,.2)"; ctx.fillStyle = v("--mute"); ctx.lineWidth = 1; ctx.font = "11px system-ui";
       ctx.textAlign = "center";
       ["-100", "-50", "0", "+50", "+100"].forEach((lab, i) => {
         const x = L + (pw * i) / 4; ctx.beginPath(); ctx.moveTo(x, T); ctx.lineTo(x, T + ph); ctx.stroke(); ctx.fillText(lab, x, h - 16);
@@ -51,9 +54,9 @@ export function HiChart({ labels }: { labels: { aria: string; caption: string; a
       }
       const path = () => { ctx.beginPath(); ys.forEach((y, i) => { const x = L + (i / (N - 1)) * pw; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); };
       path(); ctx.lineTo(L + pw, T + ph); ctx.lineTo(L, T + ph); ctx.closePath();
-      const g = ctx.createLinearGradient(0, T, 0, T + ph); g.addColorStop(0, "rgba(41,182,246,.45)"); g.addColorStop(1, "rgba(139,108,255,0)");
+      const g = ctx.createLinearGradient(0, T, 0, T + ph); g.addColorStop(0, `rgba(${accRgb},.45)`); g.addColorStop(1, `rgba(${acc2Rgb},0)`);
       ctx.fillStyle = g; ctx.fill();
-      path(); ctx.strokeStyle = "#29b6f6"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.shadowColor = "#29b6f6"; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
+      path(); ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.shadowColor = acc; ctx.shadowBlur = 12; ctx.stroke(); ctx.shadowBlur = 0;
       if (!reduce) raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, BookOpen, MessageSquare, Users, ShieldCheck, ExternalLink, FileText, Newspaper, Radio, Activity, ListChecks } from "lucide-react";
+import { LayoutDashboard, BookOpen, MessageSquare, Users, ShieldCheck, ExternalLink, FileText, Newspaper, Radio, Activity, ListChecks, Settings } from "lucide-react";
 
 type Group = { id: number; title: string };
 
@@ -33,6 +33,7 @@ export function AdminNav({ groups, counts, extra }: { groups: Group[]; counts: {
         {item("/admin/rfi/stazioni", <Radio size={17} />, "Stazioni")}
         {item("/admin/rfi/rapporti", <ListChecks size={17} />, "Rapporti")}
         <p className="agroup">Sito</p>
+        {item("/admin/impostazioni", <Settings size={17} />, "Impostazioni")}
         <a href="/wiki" target="_blank" rel="noreferrer"><ExternalLink size={17} /><span>Vedi la wiki</span></a>
         {extra && <div className="aextra">{extra}</div>}
       </nav>

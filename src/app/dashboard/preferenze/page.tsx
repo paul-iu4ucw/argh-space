@@ -14,7 +14,7 @@ const T = {
   it: {
     title: "Preferenze", intro: "Scegli come vedere i dati della dashboard. Le modifiche valgono subito per tutte le pagine delle interferenze RF.",
     units: "Unità di misura", datetime: "Data e ora", trend: "Andamento",
-    temp: "Temperatura della CPU", freq: "Frequenze dei segnali", uptime: "Uptime della stazione", tz: "Fuso orario", clock: "Formato dell'ora", days: "Periodo predefinito",
+    temp: "Temperatura della CPU", freq: "Frequenze dei segnali", uptime: "Uptime della stazione", tz: "Fuso orario", clock: "Formato dell'ora", days: "Periodo predefinito", heat: "Colori della mappa oraria", abs: "Assoluta (0–100)", rel: "Relativa (min–max)",
     rome: "Ora italiana", utc: "UTC", h24: "24 ore", h12: "12 ore (AM/PM)", d7: "7 giorni", d30: "30 giorni", hours: "Ore", daysU: "Giorni",
     save: "Salva le preferenze", reset: "Ripristina i valori predefiniti", example: "Esempio",
     savedAcc: "Preferenze salvate nel tuo account: le ritrovi su ogni dispositivo.", savedBr: "Preferenze salvate in questo browser (cookie).",
@@ -24,7 +24,7 @@ const T = {
   en: {
     title: "Preferences", intro: "Choose how dashboard data is shown. Changes apply right away to all the RF interference pages.",
     units: "Units of measure", datetime: "Date and time", trend: "Trend",
-    temp: "CPU temperature", freq: "Signal frequencies", uptime: "Station uptime", tz: "Time zone", clock: "Time format", days: "Default period",
+    temp: "CPU temperature", freq: "Signal frequencies", uptime: "Station uptime", tz: "Time zone", clock: "Time format", days: "Default period", heat: "Hourly map colours", abs: "Absolute (0–100)", rel: "Relative (min–max)",
     rome: "Italian time", utc: "UTC", h24: "24-hour", h12: "12-hour (AM/PM)", d7: "7 days", d30: "30 days", hours: "Hours", daysU: "Days",
     save: "Save preferences", reset: "Restore defaults", example: "Example",
     savedAcc: "Preferences saved to your account: you will find them on every device.", savedBr: "Preferences saved in this browser (cookie).",
@@ -59,6 +59,7 @@ export default async function Preferenze({ searchParams }: { searchParams: Promi
           </section>
           <section className="dsh-card"><h3>{L.trend}</h3>
             <fieldset className="pref"><legend>{L.days}</legend><Choice name="days" value="7" label={L.d7} checked={p.days === 7} /><Choice name="days" value="30" label={L.d30} checked={p.days === 30} /></fieldset>
+            <fieldset className="pref"><legend>{L.heat}</legend><Choice name="heat" value="abs" label={L.abs} checked={p.heat === "abs"} /><Choice name="heat" value="rel" label={L.rel} checked={p.heat === "rel"} /></fieldset>
           </section>
           <p className="pref-act"><button className="btn">{L.save}</button><button className="btn ghost" formAction={resetDashPrefs}>{L.reset}</button></p>
         </form>
