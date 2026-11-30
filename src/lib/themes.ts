@@ -18,6 +18,8 @@ export const MAX_CUSTOM = 12;
 export const MODES = ["auto", "light", "dark"] as const;
 export type Mode = (typeof MODES)[number];
 export const MODE_COOKIE = "theme_mode";
+/** Colore scelto dall'utente collegato; senza cookie vale il tema deciso dall'amministratore. */
+export const COLOR_COOKIE = "theme_color";
 
 export const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
 

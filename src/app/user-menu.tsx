@@ -19,7 +19,14 @@ export function UserMenu({ lang, user, active }: { lang: "it" | "en"; user: { na
     return () => { document.removeEventListener("mousedown", click); document.removeEventListener("keydown", key); };
   }, [open]);
 
-  if (!user) return <a href="/account/login" className={`uicon${active ? " sel" : ""}`} aria-current={active ? "page" : undefined} title={T.login} aria-label={T.login}><UserRound size={19} /></a>;
+  // l'indirizzo di partenza si legge al clic: nella wiki quello del browser è diverso da quello interno
+  const goLogin = (e: React.MouseEvent) => {
+    const here = location.pathname + location.search + location.hash;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || location.pathname.startsWith("/account")) return;
+    e.preventDefault();
+    location.assign(`/account/login?next=${encodeURIComponent(here)}`);
+  };
+  if (!user) return <a href="/account/login" onClick={goLogin} className={`uicon${active ? " sel" : ""}`} aria-current={active ? "page" : undefined} title={T.login} aria-label={T.login}><UserRound size={19} /></a>;
   return (
     <span className="umenu" ref={ref}>
       <button type="button" className={`uicon on${active ? " sel" : ""}`} aria-haspopup="menu" aria-expanded={open} title={user.name} aria-label={`${T.account}: ${user.name}`} onClick={() => setOpen(!open)}>

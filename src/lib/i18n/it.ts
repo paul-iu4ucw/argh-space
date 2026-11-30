@@ -203,6 +203,7 @@ const it = {
       list: [
         { name: "lang", purpose: "Ricorda la lingua scelta (italiano o inglese) o rilevata dal browser.", duration: "12 mesi", type: "Tecnico · preferenza · prima parte" },
         { name: "theme_mode", purpose: "Ricorda l'aspetto scelto dall'utente registrato (automatico, chiaro o scuro).", duration: "12 mesi", type: "Tecnico · preferenza · prima parte" },
+        { name: "theme_color", purpose: "Ricorda il colore del tema scelto dall'utente registrato.", duration: "12 mesi", type: "Tecnico · preferenza · prima parte" },
         { name: "cookie_consent", purpose: "Ricorda la tua scelta sui cookie statistici (accetta o rifiuta), per non riproporti il banner.", duration: "6 mesi", type: "Tecnico · prima parte" },
         { name: "argh_user_session", purpose: "Mantiene la sessione dell'account dei lettori registrati, per poter commentare. Viene creato solo dopo l'accesso o la conferma dell'e-mail.", duration: "30 giorni", type: "Tecnico · sessione · prima parte" },
         { name: "argh_2fa_pending", purpose: "Ricorda per pochi minuti che hai inserito la password giusta, in attesa del codice dell'autenticazione a due fattori. Viene creato solo a chi ha attivato il 2FA.", duration: "5 minuti", type: "Tecnico · sicurezza · prima parte" },

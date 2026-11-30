@@ -43,7 +43,7 @@ export default async function WikiLayout({ children }: { children: React.ReactNo
   return (
     <>
       <header className="nav">
-        <Link href={base || "/"} className="brand"><Logo size={48} /><span>A.R.G.H. <em>Wiki</em></span></Link>
+        <a href={`${publicSite}/`} className="brand"><Logo size={48} /><span>A.R.G.H. <em>Wiki</em></span></a>
         <nav className="anav">
           <a href={`${publicSite}/`}>{T.home}</a>
           <span className="msep" aria-hidden />

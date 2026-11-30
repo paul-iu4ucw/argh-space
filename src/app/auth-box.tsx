@@ -14,6 +14,7 @@ const stepText = {
   en: { s1: "Account", s2: "Your profile", next: "Continue", back: "Back" },
 } as const;
 import { useKeepForm } from "./use-form";
+import { safeNext } from "@/lib/safe-next";
 import { loginUser, registerUser, resendVerification, verifyUserCode, type AuthState } from "@/lib/comment-actions";
 import { commentText } from "@/lib/i18n/comments";
 
@@ -78,9 +79,6 @@ export function ProfileFields({ lang, role: r0 = "", fixedRole, institute: i0 = 
   );
 }
 
-// si torna solo a percorsi interni
-const safe = (n?: string) => (n && n.startsWith("/") && !n.startsWith("//") ? n : "");
-
 function Resend({ T, lang, email }: { T: T; lang: "it" | "en"; email: string }) {
   const [msg, setMsg] = useState("");
   if (msg) return <p className="cmeta">{msg}</p>;
@@ -94,7 +92,7 @@ function Resend({ T, lang, email }: { T: T; lang: "it" | "en"; email: string }) 
 }
 
 export function LoginForm({ lang, base, next }: { lang: "it" | "en"; base: string; next?: string }) {
-  const T = commentText[lang], router = useRouter(), to = safe(next) || base || "/";
+  const T = commentText[lang], router = useRouter(), to = safeNext(next) || "/";
   const [email, setEmail] = useState("");
   const [state, action, pending] = useActionState<AuthState, FormData>(async (prev, f) => {
     const r = await (prev?.step === "code" ? verifyUserCode : loginUser)(prev, f);

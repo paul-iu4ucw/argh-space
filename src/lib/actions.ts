@@ -9,6 +9,7 @@ import { dropUserPrefs } from "./dash-store";
 import { sendVerification } from "./verification";
 import { MAINTENANCE_KEY, MESSAGE_KEY } from "./maintenance";
 import { DASH_PUBLIC_KEY } from "./dash-access";
+import { DASH_SECTIONS, SECTIONS_KEY } from "./section-maintenance";
 import { siteUrl } from "./seo";
 import { isCountry, readProfile } from "./roles";
 import { adminStore, checkCode, clearPending, readPending, setPending } from "./twofa";
@@ -255,6 +256,14 @@ export async function saveDashboardAccess(f: FormData) {
   await guard();
   const value = str(f, "public") === "1" ? "1" : "0";
   await prisma.setting.upsert({ where: { key: DASH_PUBLIC_KEY }, create: { key: DASH_PUBLIC_KEY, value }, update: { value } });
+  revalidatePath("/dashboard", "layout"); revalidatePath("/admin", "layout");
+  redirect("/admin/impostazioni?ok=1");
+}
+/** Impostazioni: quali pagine della dashboard sono in manutenzione. */
+export async function saveSections(f: FormData) {
+  await guard();
+  const value = DASH_SECTIONS.filter((s) => f.get(s.id) === "1").map((s) => s.id).join(",");
+  await prisma.setting.upsert({ where: { key: SECTIONS_KEY }, create: { key: SECTIONS_KEY, value }, update: { value } });
   revalidatePath("/dashboard", "layout"); revalidatePath("/admin", "layout");
   redirect("/admin/impostazioni?ok=1");
 }

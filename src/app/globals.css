@@ -1055,6 +1055,7 @@ h1,h2,h3,h4,h5,.brand,.eyebrow,.menu,.anav,.side,.aside,.au-tabs,.dsh-tabs,.badg
 .theme-opt{display:flex;align-items:center;gap:14px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .theme-opt:has(input:checked){border-color:var(--acc);background:rgba(var(--acc-rgb),.08)}
 .theme-opt small{display:block;color:var(--mute)}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}.theme-grid .theme-opt{gap:10px;padding:10px 12px;min-width:0}.tfbox .theme-grid input,.acct .tfbox .theme-grid input{flex:none;width:auto;max-width:none;padding:0;margin:0;border:0;background:none;accent-color:var(--acc)}
 .theme-sw{display:flex;flex:none;border:1px solid var(--line);border-radius:8px;overflow:hidden}.theme-sw i{width:18px;height:34px}
 /* pagine admin senza menu (accesso, recupero, setup): la card non tocca l'intestazione */
 header.nav+.vbox{margin:48px auto;width:min(480px,100% - 32px);box-sizing:border-box}

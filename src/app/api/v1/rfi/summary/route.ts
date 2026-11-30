@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { canSeeDashboard } from "@/lib/dash-access";
+import { isAdmin } from "@/lib/auth";
+import { closedSections } from "@/lib/section-maintenance";
 import { publicPosition, stationStatus, stationSummary } from "@/lib/rfi";
 
 export const dynamic = "force-dynamic";
@@ -10,6 +12,8 @@ export const dynamic = "force-dynamic";
 // Con ?station=argh-rfi-01&days=7 (o 30): stato, andamento, mappa oraria, segnali ricorrenti, finestre pulite e salute.
 // La posizione è arrotondata (≈ 1 km).
 export async function GET(req: Request) {
+  // con le interferenze in manutenzione anche questi dati si fermano (l'invio dalle stazioni continua)
+  if ((await closedSections()).includes("interferenze") && !(await isAdmin().catch(() => false))) return NextResponse.json({ error: "maintenance" }, { status: 503, headers: { "Cache-Control": "no-store" } });
   if (!(await canSeeDashboard())) return NextResponse.json({ error: "unauthorized" }, { status: 401, headers: { "Cache-Control": "no-store" } });
   const u = new URL(req.url), id = u.searchParams.get("station");
   const headers = { "Cache-Control": "private, max-age=60" };

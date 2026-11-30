@@ -7,15 +7,28 @@ import { UserMenu } from "../user-menu";
 import { CookieSettings } from "../cookie-settings";
 import { getContent, wikiUrl } from "@/lib/i18n";
 import { currentUser } from "@/lib/user-auth";
+import { Wrench } from "lucide-react";
+import { isAdmin } from "@/lib/auth";
+import { closedSections, type DashSection } from "@/lib/section-maintenance";
 import { publicSite } from "@/lib/seo";
 
 /**
  * Struttura della dashboard: la stessa della wiki (intestazione, hamburger e pannello laterale con le voci in riga).
  * La barra laterale per ora ha due voci, Interferenze RF e Preferenze; le sezioni future si aggiungono qui.
  */
+const SECTION: Record<"dashboard" | "telescope" | "settings", DashSection> = { telescope: "radiotelescopio", dashboard: "interferenze", settings: "preferenze" };
+const CLOSED = {
+  it: { title: "Sezione in manutenzione", p: "Questa pagina è temporaneamente non disponibile. Riprova più tardi.", admin: "Sezione in manutenzione: i visitatori non la vedono." },
+  en: { title: "Section under maintenance", p: "This page is temporarily unavailable. Please try again later.", admin: "Section under maintenance: visitors cannot see it." },
+} as const;
+
 export async function DashShell({ active, children }: { active: "dashboard" | "telescope" | "settings"; children: ReactNode }) {
   const { lang, t } = await getContent();
   const me = await currentUser().catch(() => null);
+  // pagina in manutenzione: gli altri vedono solo l'avviso (il contenuto non viene inviato), l'amministratore la vede con una nota
+  const closed = (await closedSections()).includes(SECTION[active]);
+  const admin = closed && (await isAdmin().catch(() => false));
+  const M = CLOSED[lang === "en" ? "en" : "it"];
   const site = publicSite;
   const T = lang === "en" ? { dash: "RF interference", scope: "Radio telescope", settings: "Preferences" } : { dash: "Interferenze RF", scope: "Radiotelescopio", settings: "Preferenze" };
   const items = (
@@ -45,7 +58,13 @@ export async function DashShell({ active, children }: { active: "dashboard" | "t
             <a href="/dashboard/preferenze" className={`grp-h${active === "settings" ? " cur" : ""}`} aria-current={active === "settings" ? "page" : undefined}><SlidersHorizontal size={16} /><span>{T.settings}</span></a>
           </div>
         </aside>
-        <main className="doc">{children}</main>
+        <main className="doc">
+          {!closed ? children : admin ? (
+            <><p className="flash err" role="status">{M.admin} <a href="/admin/impostazioni"><u>Impostazioni</u></a></p>{children}</>
+          ) : (
+            <div className="dash"><section className="dsh-soon"><Wrench size={46} /><h1>{M.title}</h1><p>{M.p}</p></section></div>
+          )}
+        </main>
       </div>
       <footer className="foot">
         <span>© {new Date().getFullYear()} A.R.G.H. · Astronomical Radio Ground Hub · <a href="https://github.com/paul-iu4ucw/argh-space/" target="_blank" rel="noopener noreferrer">{lang === "en" ? "Frontend source code on GitHub" : "Codice del frontend su GitHub"}</a></span>

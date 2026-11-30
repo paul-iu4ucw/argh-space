@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
-import { saveDashboardAccess, saveMaintenance } from "@/lib/actions";
+import { saveDashboardAccess, saveMaintenance, saveSections } from "@/lib/actions";
+import { closedSections, DASH_SECTIONS } from "@/lib/section-maintenance";
 import { isDashboardPublic } from "@/lib/dash-access";
 import { deleteTheme, saveTheme } from "@/lib/theme-actions";
 import { themeSettings } from "@/lib/theme-store";
@@ -14,6 +15,7 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
   if (!(await isAdmin())) redirect("/admin/login");
   const m = await readMaintenance();
   const dashPublic = await isDashboardPublic();
+  const closed = await closedSections();
   const { all, active } = await themeSettings();
   const custom = all.filter((t) => t.custom);
   const { ok, err } = await searchParams;
@@ -59,7 +61,20 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
         </form>
       </div>
       <div className="acard" style={{ padding: 22 }}>
-        <h2>Manutenzione</h2>
+        <h2>Manutenzione delle pagine della dashboard</h2>
+        <p className="meta">La pagina spuntata mostra «Sezione in manutenzione», il resto del sito resta aperto. Tu, da amministratore collegato, continui a vederla. Con le interferenze chiuse le stazioni continuano a inviare i dati.</p>
+        <form action={saveSections}>
+          <div style={{ display: "grid", gap: 8, margin: "12px 0 14px" }}>
+            {DASH_SECTIONS.map((x) => (
+              <label key={x.id} className="upop-check"><input type="checkbox" name={x.id} value="1" defaultChecked={closed.includes(x.id)} key={String(closed.includes(x.id))} />
+                <span>{x.name}<small>{closed.includes(x.id) ? "In manutenzione" : "Online"}</small></span></label>
+            ))}
+          </div>
+          <div className="adlg-act"><button className="btn">Salva</button></div>
+        </form>
+      </div>
+      <div className="acard" style={{ padding: 22 }}>
+        <h2>Manutenzione di tutto il sito</h2>
         <p>Stato attuale: <span className={`badge ${m.on ? "draft" : "ok"}`}>{m.on ? "Sito in manutenzione" : "Sito online"}</span></p>
         <p className="meta">Quando è attiva i visitatori vedono una pagina di cortesia al posto di sito, wiki, dashboard e account. Tu, da amministratore collegato, continui a vedere tutto. Restano attivi l&apos;area di gestione, i cron, l&apos;invio dati delle stazioni, i link ricevuti per email, la disiscrizione e le informative.</p>
         <form action={saveMaintenance} className="upop-form" style={{ gridTemplateColumns: "1fr" }}>

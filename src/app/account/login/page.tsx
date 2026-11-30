@@ -7,13 +7,15 @@ import { wikiBase } from "@/lib/wikibase";
 import { getLang } from "@/lib/i18n";
 import { commentText } from "@/lib/i18n/comments";
 import { accText } from "@/lib/i18n/account";
+import { safeNext } from "@/lib/safe-next";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Accedi", robots: { index: false, follow: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; deleted?: string; reset?: string }> }) {
   const { next, deleted, reset } = await searchParams, base = await wikiBase(), lang = await getLang(), T = commentText[lang];
-  if (await currentUser()) redirect("/account");
+  // anche subito dopo l'accesso la pagina si ridisegna: deve riportare dove si era
+  if (await currentUser()) redirect(safeNext(next) || "/account");
   return (
     <AccountShell lang={lang} back={base || "/"}>
       <AuthLayout lang={lang} active="login" next={next}>
