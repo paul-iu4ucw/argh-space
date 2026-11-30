@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Lock, Palette, Radio, User } from "lucide-react";
+import { Award, Lock, Palette, Radio, User } from "lucide-react";
 
 const TXT = {
-  it: { nav: "Sezioni del profilo", profile: "Profilo", look: "Aspetto", stations: "Stazioni", security: "Sicurezza" },
-  en: { nav: "Profile sections", profile: "Profile", look: "Appearance", stations: "Stations", security: "Security" },
+  it: { nav: "Sezioni del profilo", profile: "Profilo", look: "Aspetto", stations: "Stazioni", certs: "Attestati", security: "Sicurezza" },
+  en: { nav: "Profile sections", profile: "Profile", look: "Appearance", stations: "Stations", certs: "Certificates", security: "Security" },
 } as const;
-const TABS = [["/account", "profile", User], ["/account/aspetto", "look", Palette], ["/account/stazioni", "stations", Radio], ["/account/sicurezza", "security", Lock]] as const;
+const TABS = [["/account", "profile", User], ["/account/aspetto", "look", Palette], ["/account/stazioni", "stations", Radio], ["/account/attestati", "certs", Award], ["/account/sicurezza", "security", Lock]] as const;
 
 export function AccountTabs({ lang }: { lang: "it" | "en" }) {
   const T = TXT[lang], path = usePathname();

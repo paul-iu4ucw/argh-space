@@ -259,7 +259,7 @@ export default async function Home() {
 
       <footer className="foot">
         <span>© {new Date().getFullYear()} {site.name} · {site.full} · {site.place} · <a href={`mailto:${site.email}`}>{site.email}</a></span>
-        <span className="flinks"><a href="/privacy">{c.legal.footer.privacy}</a><a href="/cookie">{c.legal.footer.cookies}</a><CookieSettings label={c.legal.footer.settings} /><a href="/admin">{c.ui.admin}</a></span>
+        <span className="flinks"><a href="/verifica">{lang === "en" ? "Verify a certificate" : "Verifica attestato"}</a><a href="/privacy">{c.legal.footer.privacy}</a><a href="/cookie">{c.legal.footer.cookies}</a><CookieSettings label={c.legal.footer.settings} /><a href="/admin">{c.ui.admin}</a></span>
       </footer>
     </>
   );

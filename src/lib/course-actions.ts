@@ -1,4 +1,5 @@
 "use server";
+import { requireCourse } from "./course-access";
 import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -7,7 +8,7 @@ import { prisma } from "./db";
 import { certificateEligible, certificateOn, courseState } from "./course";
 import { CONSENT_AGE, draw, grade, isLevel, isSchool, levelFor, passMark, type Item } from "./course-rules";
 
-async function me() { const u = await currentUser(); if (!u) redirect("/account/login?next=/percorso"); return u; }
+async function me() { await requireCourse(); const u = await currentUser(); if (!u) redirect("/account/login?next=/percorso"); return u; }
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const refresh = () => revalidatePath("/percorso", "layout");
 

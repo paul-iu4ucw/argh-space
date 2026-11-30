@@ -9,6 +9,7 @@ import { dropUserPrefs } from "./dash-store";
 import { sendVerification } from "./verification";
 import { MAINTENANCE_KEY, MESSAGE_KEY } from "./maintenance";
 import { DASH_PUBLIC_KEY } from "./dash-access";
+import { COURSE_KEY } from "./course-access";
 import { DASH_SECTIONS, SECTIONS_KEY } from "./section-maintenance";
 import { siteUrl } from "./seo";
 import { isCountry, readProfile } from "./roles";
@@ -257,6 +258,14 @@ export async function saveDashboardAccess(f: FormData) {
   const value = str(f, "public") === "1" ? "1" : "0";
   await prisma.setting.upsert({ where: { key: DASH_PUBLIC_KEY }, create: { key: DASH_PUBLIC_KEY, value }, update: { value } });
   revalidatePath("/dashboard", "layout"); revalidatePath("/admin", "layout");
+  redirect("/admin/impostazioni?ok=1");
+}
+/** Impostazioni: percorso di radioastronomia acceso o spento. */
+export async function saveCourseAccess(f: FormData) {
+  await guard();
+  const value = f.get("enabled") === "1" ? "1" : "0";
+  await prisma.setting.upsert({ where: { key: COURSE_KEY }, create: { key: COURSE_KEY, value }, update: { value } });
+  revalidatePath("/", "layout"); revalidatePath("/sitemap.xml");
   redirect("/admin/impostazioni?ok=1");
 }
 /** Impostazioni: quali pagine della dashboard sono in manutenzione. */

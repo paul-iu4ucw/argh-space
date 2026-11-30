@@ -14,7 +14,7 @@ export async function proxy(req: NextRequest) {
       });
     }
   }
-  if (host.startsWith("wiki.") && !/^\/(admin|wiki|account|novita|dashboard|percorso|slide|unsubscribe|privacy|cookie|_next|api)(\/|$)/.test(pathname) && !pathname.includes(".")) {
+  if (host.startsWith("wiki.") && !/^\/(admin|wiki|account|novita|dashboard|percorso|verifica|slide|unsubscribe|privacy|cookie|_next|api)(\/|$)/.test(pathname) && !pathname.includes(".")) {
     const url = req.nextUrl.clone();
     url.pathname = "/wiki" + (pathname === "/" ? "" : pathname);
     return NextResponse.rewrite(url);

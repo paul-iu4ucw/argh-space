@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { isAdmin } from "@/lib/auth";
-import { saveDashboardAccess, saveMaintenance, saveSections } from "@/lib/actions";
+import { saveCourseAccess, saveDashboardAccess, saveMaintenance, saveSections } from "@/lib/actions";
+import { courseEnabled } from "@/lib/course-access";
 import { closedSections, DASH_SECTIONS } from "@/lib/section-maintenance";
 import { isDashboardPublic } from "@/lib/dash-access";
 import { deleteTheme, saveTheme } from "@/lib/theme-actions";
@@ -16,6 +17,7 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
   const m = await readMaintenance();
   const dashPublic = await isDashboardPublic();
   const closed = await closedSections();
+  const course = await courseEnabled();
   const { all, active } = await themeSettings();
   const custom = all.filter((t) => t.custom);
   const { ok, err } = await searchParams;
@@ -57,6 +59,16 @@ export default async function Impostazioni({ searchParams }: { searchParams: Pro
         <form action={saveDashboardAccess}>
           <label className="upop-check" style={{ margin: "12px 0 14px" }}><input type="checkbox" name="public" value="1" defaultChecked={dashPublic} key={String(dashPublic)} />
             <span>Rendi la dashboard accessibile a tutti</span></label>
+          <div className="adlg-act"><button className="btn">Salva</button></div>
+        </form>
+      </div>
+      <div className="acard" style={{ padding: 22 }}>
+        <h2>Percorso di radioastronomia</h2>
+        <p>Stato attuale: <span className={`badge ${course ? "ok" : "draft"}`}>{course ? "Attivo" : "Disattivato"}</span></p>
+        <p className="meta">Da disattivato la voce «Percorso» sparisce dal menu e le sue pagine rimandano alla home. Argomenti e progressi restano salvati; gli attestati già rilasciati si scaricano ancora dal profilo e restano verificabili. Tu, da amministratore collegato, puoi ancora aprirlo da /percorso.</p>
+        <form action={saveCourseAccess}>
+          <label className="upop-check" style={{ margin: "12px 0 14px" }}><input type="checkbox" name="enabled" value="1" defaultChecked={course} key={String(course)} />
+            <span>Mostra il percorso sul sito</span></label>
           <div className="adlg-act"><button className="btn">Salva</button></div>
         </form>
       </div>

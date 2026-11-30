@@ -1,3 +1,4 @@
+import { courseEnabled } from "@/lib/course-access";
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { sectionsWithPages } from "@/lib/db";
@@ -31,7 +32,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${siteUrl}/novita`, changeFrequency: "weekly", priority: 0.7 },
     ...posts.map((p) => ({ url: `${siteUrl}/novita/${p.slug}`, lastModified: p.updatedAt, changeFrequency: "monthly" as const, priority: 0.6 })),
     { url: siteUrl, lastModified: new Date(), changeFrequency: "monthly", priority: 1 },
-    { url: `${siteUrl}/percorso`, changeFrequency: "monthly", priority: 0.8 },
+    ...((await courseEnabled()) ? [{ url: `${siteUrl}/percorso`, changeFrequency: "monthly" as const, priority: 0.8 }] : []),
     { url: `${siteUrl}/privacy`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${siteUrl}/cookie`, changeFrequency: "yearly", priority: 0.2 },
   ];

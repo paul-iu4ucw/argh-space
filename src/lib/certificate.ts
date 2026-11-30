@@ -2,6 +2,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { LineCapStyle, PDFDocument, StandardFonts, rgb, setCharacterSpacing, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
 import { levelName } from "./course-rules";
+import { certificateHash, certificateNumber } from "./certificate-hash";
+import { siteUrl } from "./seo";
 
 export type CertData = { id: number; name: string; level: number; topics: string[]; issuedAt: Date };
 
@@ -116,7 +118,7 @@ export async function certificatePdf(c: CertData): Promise<Uint8Array> {
     write(page, value, 154 + width(`${label} `, l), y, { font: bold, size: 20 });
   };
   labelled("Rilasciato il", date, 904);
-  labelled("Attestato n.", `ARGH-${String(c.id).padStart(5, "0")}`, 945);
+  labelled("Attestato n.", certificateNumber(c.id), 945);
 
   // firma
   const sx = 1226;
@@ -125,6 +127,9 @@ export async function certificatePdf(c: CertData): Promise<Uint8Array> {
   center(page, "Paolo Marzi, IU4UCW", 930, { font: bold, size: 21 }, sx);
   center(page, "Responsabile del progetto A.R.G.H.", 956, { font: regular, size: 17.5, color: SOFT }, sx);
 
-  center(page, "Attestato di partecipazione: non è un titolo di studio né una qualifica professionale.", 985, { font: italic, size: 16, color: SOFT });
+  center(page, "Attestato di partecipazione: non è un titolo di studio né una qualifica professionale.", 969, { font: italic, size: 16, color: SOFT });
+  // codice di verifica
+  const hash = certificateHash(c), mono = await doc.embedFont(StandardFonts.Courier);
+  center(page, `Verifica su ${new URL(siteUrl).host}/verifica  ·  SHA-256 ${hash}`, 993, { font: mono, size: 14, color: SOFT });
   return doc.save();
 }
