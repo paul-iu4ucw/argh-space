@@ -160,6 +160,8 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
   }, [win, equal, pw, ph]);
 
   const image = useMemo(() => {
+    // la pagina viene generata anche sul server, dove non c'è il browser: l'immagine si prepara solo lì dove si disegna
+    if (typeof document === "undefined") return null;
     const cv = document.createElement("canvas"); cv.width = grid.nx; cv.height = grid.ny;
     const ctx = cv.getContext("2d")!, img = ctx.createImageData(grid.nx, grid.ny);
     for (let j = 0; j < grid.ny; j++) for (let i = 0; i < grid.nx; i++) {
@@ -185,7 +187,7 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
     ctx.fillStyle = GREY; ctx.fillRect(ML, MT, pw, ph);
     ctx.imageSmoothingEnabled = false;
     const gx1 = grid.x0 + grid.nx * grid.dx, gy1 = grid.y0 + grid.ny * grid.dy;
-    ctx.drawImage(image, proj.X(grid.x0), proj.Y(gy1), proj.X(gx1) - proj.X(grid.x0), proj.Y(grid.y0) - proj.Y(gy1));
+    if (image) ctx.drawImage(image, proj.X(grid.x0), proj.Y(gy1), proj.X(gx1) - proj.X(grid.x0), proj.Y(grid.y0) - proj.Y(gy1));
     overlay(ctx, proj);
     ctx.restore();
     const css = getComputedStyle(cv);
