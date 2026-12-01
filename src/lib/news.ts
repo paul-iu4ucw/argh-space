@@ -44,6 +44,11 @@ export async function enqueue(post: Post, all: boolean) {
   return r.count;
 }
 
+/** Pubblica le bozze programmate la cui ora è arrivata. Le email non partono da sole. */
+export async function publishScheduled() {
+  return (await prisma.post.updateMany({ where: { published: false, publishedAt: { lte: new Date() } }, data: { published: true } })).count;
+}
+
 /** Esegue un giro del cron: prende in carico al massimo BATCH_SIZE invii e li spedisce uno alla volta. */
 export async function processQueue() {
   // gli invii rimasti "in corso" da oltre 15 minuti (esecuzione interrotta) tornano in coda

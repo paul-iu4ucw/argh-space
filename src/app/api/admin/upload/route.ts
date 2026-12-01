@@ -14,6 +14,7 @@ export async function POST(req: Request) {
   const origin = req.headers.get("origin");
   if (!origin || !URL.canParse(origin) || new URL(origin).host !== host) return fail("Origine non valida", 403);
   if (!(await isAdmin())) return fail("Accesso scaduto: rientra come amministratore", 401);
+  if (process.env.MEDIA_READONLY) return fail("Con dev:vps le immagini si caricano solo dal sito online", 501);
   const dir = mediaDir();
   if (!dir) return fail("Il caricamento funziona solo sul server (MEDIA_DIR non impostata)", 501);
   if (Number(req.headers.get("content-length")) > MAX_UPLOAD) return fail("Immagine troppo grande (massimo 5 MB)", 413);

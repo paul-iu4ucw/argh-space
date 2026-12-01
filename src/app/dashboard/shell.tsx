@@ -60,7 +60,7 @@ export async function DashShell({ active, children }: { active: "dashboard" | "t
         </aside>
         <main className="doc">
           {!closed ? children : admin ? (
-            <><p className="flash err" role="status">{M.admin} <a href="/admin/impostazioni"><u>Impostazioni</u></a></p>{children}</>
+            <><p className="flash err" role="status">{M.admin} <a href="/admin/impostazioni/manutenzione"><u>Impostazioni</u></a></p>{children}</>
           ) : (
             <div className="dash"><section className="dsh-soon"><Wrench size={46} /><h1>{M.title}</h1><p>{M.p}</p></section></div>
           )}

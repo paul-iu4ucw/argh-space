@@ -1,7 +1,14 @@
 import type { NextConfig } from "next";
+import { execSync } from "node:child_process";
+
+// Versione mostrata in Gestione: il commit pubblicato e la sua data. In Docker li passa GitHub Actions (lì .git non c'è).
+const git = (args: string) => { try { return execSync(`git ${args}`, { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); } catch { return ""; } };
+const BUILD_SHA = (process.env.BUILD_SHA || process.env.VERCEL_GIT_COMMIT_SHA || git("rev-parse HEAD")).slice(0, 7);
+const BUILD_DATE = process.env.BUILD_DATE || git("log -1 --format=%cI");
 
 const config: NextConfig = {
   poweredByHeader: false,
+  env: { BUILD_SHA, BUILD_DATE },
   // il PDF dell'attestato legge il logo dal disco: va incluso nel pacchetto del server
   outputFileTracingIncludes: { "/percorso/attestato/pdf": ["./public/logo.png"] },
   // Solo nella build Docker: server autonomo in .next/standalone

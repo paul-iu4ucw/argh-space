@@ -5,6 +5,7 @@ import { isAdmin } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createPost } from "@/lib/news-actions";
 import { fmtDate } from "@/lib/wikibase";
+import { toRome } from "@/lib/rome";
 
 export const dynamic = "force-dynamic";
 
@@ -32,8 +33,8 @@ export default async function Novita() {
             return (
               <div key={p.id} className="drow">
                 {p.kind === "event" ? <CalendarDays size={15} /> : <Newspaper size={15} />} <Link href={`/admin/novita/${p.id}`}><b>{p.title}</b></Link>{" "}
-                <span className={`badge ${p.published ? "ok" : "draft"}`}>{p.published ? "Pubblicata" : "Bozza"}</span> <span className="badge">{p.lang.toUpperCase()}</span>
-                <p>{p.kind === "event" && p.eventStart ? `Evento del ${fmtDate(p.eventStart)} · ` : ""}{p.publishedAt ? `pubblicata il ${fmtDate(p.publishedAt)}` : "non pubblicata"}
+                <span className={`badge ${p.published ? "ok" : "draft"}`}>{p.published ? "Pubblicata" : p.publishedAt ? "Programmata" : "Bozza"}</span> <span className="badge">{p.lang.toUpperCase()}</span>
+                <p>{p.kind === "event" && p.eventStart ? `Evento del ${fmtDate(p.eventStart)} · ` : ""}{p.published && p.publishedAt ? `pubblicata il ${fmtDate(p.publishedAt)}` : p.publishedAt ? `in uscita il ${toRome(p.publishedAt).replace("T", " alle ")}` : "non pubblicata"}
                   {p._count.mails > 0 && ` · email: ${sent} inviate, ${pend} in coda${fail ? `, ${fail} non riuscite` : ""}`}</p>
               </div>
             );

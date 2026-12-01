@@ -10,7 +10,7 @@ import { themeSettings } from "./theme-store";
 import { COLOR_COOKIE, CUSTOM_KEY, MAX_CUSTOM, MODE_COOKIE, MODES, THEME_KEY, isHex, type Mode } from "./themes";
 
 const str = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
-const done = () => { revalidatePath("/", "layout"); redirect("/admin/impostazioni?ok=1"); };
+const done = () => { revalidatePath("/", "layout"); redirect("/admin/impostazioni/aspetto?ok=1"); };
 async function guard() { if (!(await isAdmin())) redirect("/admin/login"); }
 const put = (key: string, value: string) => prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
 const customList = async () => (await themeSettings()).all.filter((t) => t.custom).map(({ id, name, bg, acc, acc2 }) => ({ id, name, bg, acc, acc2 }));
@@ -29,7 +29,7 @@ export async function createTheme(f: FormData) {
   await guard();
   const name = str(f, "name").slice(0, 30), bg = str(f, "bg"), acc = str(f, "acc"), acc2 = str(f, "acc2");
   const list = await customList();
-  if (name.length < 2 || !isHex(bg) || !isHex(acc) || !isHex(acc2) || list.length >= MAX_CUSTOM) redirect("/admin/impostazioni?err=tema");
+  if (name.length < 2 || !isHex(bg) || !isHex(acc) || !isHex(acc2) || list.length >= MAX_CUSTOM) redirect("/admin/impostazioni/aspetto?err=tema");
   await put(CUSTOM_KEY, JSON.stringify([...list, { id: "c-" + Date.now().toString(36), name, bg, acc, acc2 }]));
   done();
 }

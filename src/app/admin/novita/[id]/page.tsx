@@ -46,6 +46,8 @@ export default async function EditPost({ params, searchParams }: { params: Promi
             <h4>Stato</h4>
             <label className="switch"><input type="checkbox" name="published" defaultChecked={p.published} /><i /><span>Pubblicata</span></label>
             <p className="meta">Le bozze non si vedono sul sito e non si possono spedire.</p>
+            <label className="keyf"><span>Programma la pubblicazione (ora italiana)</span><input type="datetime-local" name="publishAt" defaultValue={p.published ? "" : toRome(p.publishedAt)} key={String(p.publishedAt)} /></label>
+            <p className="meta">Lascia «Pubblicata» spento: la novità va online da sola all&apos;ora indicata (controllo ogni 10 minuti). Le email non partono in automatico.</p>
           </div>
           <div className="ebox">
             <h4>Copertina</h4>

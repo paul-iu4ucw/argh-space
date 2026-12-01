@@ -264,6 +264,7 @@ body.noscroll{overflow:hidden}
 .adm>p:first-child{margin-top:0}
 
 /* ===== area admin ===== */
+.brand .abuild{display:block;font:400 .68rem/1.3 ui-monospace,Consolas,monospace;letter-spacing:0;text-transform:none;color:var(--mute)}
 .anav{display:flex;gap:18px;align-items:center;color:var(--mute);font-size:.92rem}.anav a{display:inline-flex;gap:6px;align-items:center}.anav a:hover{color:var(--fg)}
 .anav form{margin:0}.anav .btn{display:inline-flex;gap:6px;align-items:center}
 .adm{max-width:1000px;margin:auto;padding:34px 24px 80px}.adm.wide{max-width:1280px}
@@ -493,6 +494,8 @@ body.noscroll{overflow:hidden}
 .aside nav a em{margin-left:auto;font-style:normal;font-size:.75rem;background:var(--line);color:var(--fg);padding:1px 8px;border-radius:99px}
 .asub{display:grid;gap:1px;margin:2px 0 6px 18px;padding-left:10px;border-left:1px solid var(--line)}
 .aside nav .asub a{padding:5px 10px;font-size:.85rem;gap:7px}.asub small{margin-left:auto;font-size:.65rem;opacity:.7}
+.aside nav a.parent .chev{margin-left:auto;transition:transform .15s}.aside nav a.parent:not(.open) .chev{transform:rotate(-90deg)}.aside nav a.parent.open{color:var(--fg);font-weight:600}
+.asub a svg{flex:none}
 .agroup{margin:14px 12px 4px;font-size:.68rem;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);opacity:.7}
 .asidetgl{display:none}
 .amain{min-width:0}.amain .adm{margin:0 auto}
@@ -1004,7 +1007,12 @@ h1,h2,h3,h4,h5,.brand,.eyebrow,.menu,.anav,.side,.aside,.au-tabs,.dsh-tabs,.badg
 /* foto: copertine di news ed eventi */
 .coverin{display:grid;gap:8px}.coverin img{width:100%;border-radius:10px;border:1px solid var(--line)}.coverin .btn{display:inline-flex;gap:8px;align-items:center;justify-content:center}
 .cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin:0 0 18px}
-.newscard .cover{margin-bottom:12px}
+.newslist{display:grid;gap:18px;max-width:900px;margin:0 auto}
+.newscard.withimg{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:22px;align-items:stretch}
+.card.newscard.scheduled{border:2px dashed var(--warn)}.newstxt .newsplan{margin:0 0 8px;color:var(--warn);font-size:.82rem;font-weight:600}
+.newsimg{position:relative;display:block;min-height:150px;border-radius:12px;overflow:hidden;border:1px solid var(--line)}.newsimg img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.newstxt{min-width:0;overflow-wrap:anywhere}.newstxt p:first-child{margin-top:0}.newstxt p:last-child{margin-bottom:0}
+@media (max-width:600px){.newscard.withimg{display:block}.newscard.withimg .newsimg{display:none}}
 .npost .cover{max-width:320px;margin:0 0 10px}
 .tbstatus{align-self:center;font-size:.8rem;color:var(--mute);padding:0 6px}
 

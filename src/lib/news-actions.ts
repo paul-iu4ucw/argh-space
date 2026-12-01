@@ -45,8 +45,9 @@ export async function savePost(f: FormData) {
     data: {
       title, kind, lang: str(f, "lang") === "en" ? "en" : "it", slug: await uniqueSlug(str(f, "slug") || title, id),
       content: clean(toHtml(String(f.get("content") ?? ""))), published,
-      coverImage: /^(\/media\/[a-f0-9]{32}\.(jpg|png|webp|gif)|https:\/\/\S+)$/.test(cover) ? cover : null,
-      publishedAt: published ? cur.publishedAt ?? new Date() : null,
+      coverImage: /^(\/media\/[a-f0-9]{32}\.(jpg|png|webp|gif)|\/articoli\/[\w-]+\/[\w-]+\.(jpg|png|webp)|https:\/\/\S+)$/.test(cover) ? cover : null,
+      // bozza con data = pubblicazione programmata: la accende il cron delle email
+      publishedAt: published ? (cur.publishedAt && cur.publishedAt <= new Date() ? cur.publishedAt : new Date()) : fromRome(str(f, "publishAt")),
       eventStart: kind === "event" ? fromRome(str(f, "start")) : null, eventEnd: kind === "event" ? fromRome(str(f, "end")) : null,
       location: kind === "event" ? str(f, "location") || null : null,
       link: /^https?:\/\//.test(link) ? link : null,

@@ -23,8 +23,11 @@ COPY . .
 ARG NEXT_PUBLIC_SITE_URL=https://argh.space
 ARG NEXT_PUBLIC_WIKI_URL=https://wiki.argh.space
 ARG NEXT_PUBLIC_GTM_ID=GTM-NFZ4HSFL
+# commit e data mostrati in Gestione
+ARG BUILD_SHA=
+ARG BUILD_DATE=
 # Next importa il client del database durante la build ma non si collega: basta un indirizzo finto, che non resta nell'immagine.
-RUN DOCKER_BUILD=1 DATABASE_URL=postgres://build:build@localhost:5432/build npm run build
+RUN BUILD_SHA="$BUILD_SHA" BUILD_DATE="$BUILD_DATE" DOCKER_BUILD=1 DATABASE_URL=postgres://build:build@localhost:5432/build npm run build
 
 FROM base AS runner
 ENV NODE_ENV=production HOSTNAME=0.0.0.0 PORT=3000 MEDIA_DIR=/data/media

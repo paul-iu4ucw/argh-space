@@ -250,7 +250,7 @@ export async function saveMaintenance(f: FormData) {
   const values: [string, string][] = [[MAINTENANCE_KEY, str(f, "on") === "1" ? "1" : "0"], [MESSAGE_KEY, str(f, "message").slice(0, 300)]];
   for (const [key, value] of values) await prisma.setting.upsert({ where: { key }, create: { key, value }, update: { value } });
   revalidatePath("/admin", "layout");
-  redirect("/admin/impostazioni?ok=1");
+  redirect("/admin/impostazioni/manutenzione?ok=1");
 }
 /** Impostazioni: dashboard pubblica oppure riservata agli utenti registrati. */
 export async function saveDashboardAccess(f: FormData) {
@@ -258,7 +258,7 @@ export async function saveDashboardAccess(f: FormData) {
   const value = str(f, "public") === "1" ? "1" : "0";
   await prisma.setting.upsert({ where: { key: DASH_PUBLIC_KEY }, create: { key: DASH_PUBLIC_KEY, value }, update: { value } });
   revalidatePath("/dashboard", "layout"); revalidatePath("/admin", "layout");
-  redirect("/admin/impostazioni?ok=1");
+  redirect("/admin/impostazioni/funzioni?ok=1");
 }
 /** Impostazioni: percorso di radioastronomia acceso o spento. */
 export async function saveCourseAccess(f: FormData) {
@@ -266,7 +266,7 @@ export async function saveCourseAccess(f: FormData) {
   const value = f.get("enabled") === "1" ? "1" : "0";
   await prisma.setting.upsert({ where: { key: COURSE_KEY }, create: { key: COURSE_KEY, value }, update: { value } });
   revalidatePath("/", "layout"); revalidatePath("/sitemap.xml");
-  redirect("/admin/impostazioni?ok=1");
+  redirect("/admin/impostazioni/funzioni?ok=1");
 }
 /** Impostazioni: quali pagine della dashboard sono in manutenzione. */
 export async function saveSections(f: FormData) {
@@ -274,7 +274,7 @@ export async function saveSections(f: FormData) {
   const value = DASH_SECTIONS.filter((s) => f.get(s.id) === "1").map((s) => s.id).join(",");
   await prisma.setting.upsert({ where: { key: SECTIONS_KEY }, create: { key: SECTIONS_KEY, value }, update: { value } });
   revalidatePath("/dashboard", "layout"); revalidatePath("/admin", "layout");
-  redirect("/admin/impostazioni?ok=1");
+  redirect("/admin/impostazioni/manutenzione?ok=1");
 }
 /** Soccorso per chi ha perso telefono e codici di recupero. */
 export async function adminResetUser2fa(f: FormData) {
