@@ -1,6 +1,6 @@
 // Immagini a lato delle slide, da Wikimedia Commons (file in public/foto-percorso).
 // La chiave è "argomento:livello:titolo della slide": se dall'admin si cambia il titolo, l'immagine non compare più.
-export type Photo = { src: string; alt: string; caption: string; credit: string; page: string; wide?: boolean };
+export type Photo = { src: string; alt: string; caption: string; credit: string; page?: string; wide?: boolean };
 
 const commons = (name: string) => `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(name.replaceAll(" ", "_"))}`;
 const photo = (file: string, caption: string, credit: string, original: string, alt = caption): Photo =>
@@ -32,7 +32,7 @@ const LIB: Record<string, Photo> = {
   "nebulosa-granchio": photo("nebulosa-granchio.jpg", "La nebulosa del Granchio, resto di una supernova", "NASA, ESA, J. Hester e A. Loll, pubblico dominio", "Crab Nebula.jpg"),
   "nebulosa-orione": photo("nebulosa-orione.jpg", "La nebulosa di Orione, una nube di gas", "NASA, ESA, M. Robberto, pubblico dominio", "Orion Nebula - Hubble 2006 mosaic.jpg"),
   "onda-sinusoide": photo("onda-sinusoide.png", "Ampiezza (A) e lunghezza d'onda (λ)", "Badseed e altri, CC BY-SA 3.0", "Sine wave amplitude wavelength.svg"),
-  "parabola-fuoco": { ...photo("parabola-fuoco.png", "La parabola concentra le onde nel fuoco F", "Cmglee, CC BY-SA 3.0", "Focus-balanced parabolic reflector.svg"), wide: true },
+  "parabola-fuoco": { src: "/foto-percorso/parabola-fuoco.svg", alt: "La parabola concentra le onde nel fuoco", caption: "La parabola concentra le onde nel fuoco", credit: "Disegno A.R.G.H.", wide: true },
   "pulsar": photo("pulsar.png", "Schema di una pulsar: asse di rotazione e fasci", "HeNRyKus, pubblico dominio", "Pulsar schematic transparent.svg"),
   "radio-tralicci": photo("antenna-radio.jpg", "Tralicci con antenne radio", "Hallettx, CC BY-SA 4.0", "Radio Antennas West Peak Hanging Hills CT.jpg"),
   "radiografia": photo("radiografia.jpg", "Una delle prime radiografie: una mano con un anello (Röntgen)", "Wilhelm Röntgen, pubblico dominio", "First medical X-ray by Wilhelm Röntgen of his wife Anna Bertha Ludwig's hand - 18951222.jpg"),

@@ -27,7 +27,9 @@ export function Deck({ slides, level, end }: { slides: { id: number; title: stri
         {s.photo && (
           <figure className={s.photo.wide ? "crs-photo wide" : "crs-photo"}>
             <a href={s.photo.src} target="_blank" rel="noreferrer" title="Apri l'immagine"><img src={s.photo.src} alt={s.photo.alt} /></a>
-            <figcaption>{s.photo.caption}<a href={s.photo.page} target="_blank" rel="noreferrer">{s.photo.credit} · Wikimedia Commons</a></figcaption>
+            <figcaption>{s.photo.caption}{s.photo.page
+              ? <a href={s.photo.page} target="_blank" rel="noreferrer">{s.photo.credit} · Wikimedia Commons</a>
+              : <small>{s.photo.credit}</small>}</figcaption>
           </figure>
         )}
         {s.html.split(FIG).map((part, n) => n % 2

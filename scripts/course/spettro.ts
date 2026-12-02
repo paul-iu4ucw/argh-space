@@ -29,7 +29,7 @@ const content: Levels = {
       ["Un radiotelescopio deve per forza andare nello spazio?", "No, può stare a terra", "Sì, sempre", "Deve stare sulla Luna", "Deve stare sott'acqua", "La finestra radio arriva fino al suolo."],
       ["Un telescopio normale (ottico) funziona bene quando…", "Il cielo è sereno e buio", "C'è nebbia fitta", "È mezzogiorno", "Piove forte", "Ha bisogno della luce delle stelle."],
       ["Il telecomando della TV usa di solito…", "L'infrarosso", "I raggi X", "I raggi gamma", "Il suono", "È una luce che gli occhi non vedono."],
-      ["Perché si chiamano “finestre”?", "Perché lasciano passare certe onde", "Perché sono di vetro", "Perché si aprono con una maniglia", "Perché stanno sui muri delle case", "È un modo di dire."],
+      ["Perché le zone dello spettro che attraversano l'atmosfera si chiamano “finestre”?", "Perché lasciano passare certe onde", "Perché sono di vetro", "Perché si aprono con una maniglia", "Perché stanno sui muri delle case", "È un modo di dire."],
       ["Il Wi-Fi di casa usa…", "Onde radio", "Raggi X", "Luce visibile soltanto", "Onde del mare", "Il Wi-Fi trasmette con onde radio."],
     ],
   },

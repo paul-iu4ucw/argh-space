@@ -80,7 +80,7 @@ const content: Levels = {
       ["L'energia di un fotone è…", "E = h f", "E = h / f", "E = h λ", "E = f / h", "È proporzionale alla frequenza."],
       ["Quando un'onda entra in un mezzo con indice n > 1, resta invariata…", "La frequenza", "La lunghezza d'onda", "La velocità", "La direzione in ogni caso", "La velocità diventa c/n e λ si accorcia."],
       ["La lunghezza d'onda di un segnale a 300 MHz è circa…", "1 m", "10 m", "30 cm", "3 m", "λ = c/f."],
-      ["E quella di un segnale a 1,5 GHz?", "20 cm", "2 m", "2 cm", "5 m", "3·10⁸ / 1,5·10⁹ = 0,2 m."],
+      ["La lunghezza d'onda di un segnale a 1,5 GHz è circa…", "20 cm", "2 m", "2 cm", "5 m", "3·10⁸ / 1,5·10⁹ = 0,2 m."],
       ["La polarizzazione descrive…", "La direzione di oscillazione del campo elettrico", "La velocità dell'onda", "La carica del fotone", "Il colore percepito", "Per convenzione si considera il campo E."],
       ["Un dipolo verticale riceve male…", "La polarizzazione orizzontale", "La polarizzazione verticale", "Tutte le onde radio", "Solo le basse frequenze", "Il campo elettrico non muove le cariche lungo il dipolo."],
       ["Nella polarizzazione circolare il campo elettrico…", "Ruota mentre l'onda avanza", "È sempre nullo", "Oscilla solo lungo la propagazione", "Resta fisso in valore e direzione", "La punta del vettore descrive un'elica."],

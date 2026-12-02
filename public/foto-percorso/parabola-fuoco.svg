@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 320" width="500" height="320" font-family="Helvetica, Arial, sans-serif" font-size="16">
+  <rect width="500" height="320" fill="#ffffff"/>
+  <!-- parabola: vertice (250,280), larghezza 400, fuoco 150 px sopra il vertice -->
+  <path d="M50 213.33 Q250 346.67 450 213.33" fill="none" stroke="#1f3a5f" stroke-width="6" stroke-linecap="round"/>
+  <!-- onde in arrivo, parallele all'asse -->
+  <path d="M80 36 V231.8 M130 36 V256 M190 36 V274 M310 36 V274 M370 36 V256 M420 36 V231.8" fill="none" stroke="#d6336c" stroke-width="2"/>
+  <path d="M74 80 L80 92 L86 80 M124 80 L130 92 L136 80 M184 80 L190 92 L196 80 M304 80 L310 92 L316 80 M364 80 L370 92 L376 80 M414 80 L420 92 L426 80" fill="none" stroke="#d6336c" stroke-width="2"/>
+  <!-- riflessioni verso il fuoco -->
+  <path d="M80 231.8 L250 130 L420 231.8 M130 256 L250 130 L370 256 M190 274 L250 130 L310 274" fill="none" stroke="#f08c00" stroke-width="2"/>
+  <circle cx="250" cy="130" r="9" fill="#111827"/>
+  <!-- distanza focale -->
+  <path d="M250 141 V280 M243 280 H257" fill="none" stroke="#4b5563" stroke-width="1.5" stroke-dasharray="5 4"/>
+  <text x="258" y="225" fill="#111827" font-style="italic">f</text>
+  <text x="250" y="24" text-anchor="middle" fill="#d6336c">onde in arrivo dal cielo</text>
+  <text x="250" y="108" text-anchor="middle" fill="#111827" font-weight="bold">fuoco</text>
+  <text x="250" y="308" text-anchor="middle" fill="#1f3a5f">parabola (riflettore)</text>
+</svg>

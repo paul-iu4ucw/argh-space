@@ -21,8 +21,8 @@ const content: Levels = {
       ["Da dove arrivava il fruscio scoperto da Jansky?", "Dal centro della Via Lattea", "Dal fondo del mare", "Da un forno", "Da un vulcano", "Il centro della galassia emette forti onde radio."],
       ["Chi notò per prima il segnale di una pulsar?", "Jocelyn Bell Burnell", "Marie Curie", "Rita Levi-Montalcini", "Ada Lovelace", "Era il 1967 e studiava per diventare ricercatrice."],
       ["Com'è il segnale di una pulsar?", "Si ripete in modo regolare", "È una canzone", "Si sente una volta sola", "È silenzioso", "La stella gira e il segnale torna a ogni giro."],
-      ["Che cosa mostrava l'immagine del 2019?", "Un buco nero", "Un nuovo continente", "Una cometa di ghiaccio", "Un arcobaleno", "Un anello luminoso con al centro un'ombra."],
-      ["Come fu ottenuta quell'immagine?", "Con tanti radiotelescopi insieme", "Con una macchina fotografica a mano", "Con un microscopio", "Con un solo binocolo", "Collegandoli si ottiene uno strumento grandissimo."],
+      ["Che cosa mostrava la storica immagine presentata dagli astronomi nel 2019?", "Un buco nero", "Un nuovo continente", "Una cometa di ghiaccio", "Un arcobaleno", "Un anello luminoso con al centro un'ombra."],
+      ["Come fu realizzata la storica immagine presentata dagli astronomi nel 2019?", "Con tanti radiotelescopi insieme", "Con una macchina fotografica a mano", "Con un microscopio", "Con un solo binocolo", "Collegandoli si ottiene uno strumento grandissimo."],
     ],
   },
   2: {
