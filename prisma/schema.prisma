@@ -45,6 +45,7 @@ model User {
   email             String    @unique
   passwordHash      String    @map("password_hash")
   createdAt         DateTime  @default(now()) @map("created_at")
+  lastSeenAt        DateTime? @map("last_seen_at") // ultima pagina aperta da collegato
   emailVerifiedAt   DateTime? @map("email_verified_at")
   verifyHash        String?   @unique @map("verify_hash") // sha256 del token inviato per email
   verifyExpires     DateTime? @map("verify_expires")

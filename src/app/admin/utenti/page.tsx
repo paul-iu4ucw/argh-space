@@ -21,6 +21,9 @@ function left(d: Date) {
 }
 
 const when = (d: Date) => d.toLocaleString("it-IT", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Rome" });
+/** Online = ha aperto una pagina negli ultimi 5 minuti. */
+const isOnline = (d: Date | null) => !!d && Date.now() - d.getTime() < 5 * 60_000;
+
 const kinds: Record<string, string> = { verify: "Conferma email", reminder: "Promemoria di conferma", admin_verify: "Conferma rinviata dall'admin", reset: "Reimposta password", email_change: "Conferma nuovo indirizzo" };
 const newsStatus: Record<string, string> = { pending: "In coda", sending: "In invio", sent: "Inviata", failed: "Non riuscita", skipped: "Saltata" };
 
@@ -50,10 +53,11 @@ export default async function Utenti({ searchParams }: { searchParams: Promise<{
   const all = await prisma.user.findMany({ orderBy: { createdAt: "desc" }, include: { _count: { select: { comments: true } } } });
   const active = all.filter((u) => !u.deleteAt), leaving = all.filter((u) => u.deleteAt).sort((a, b) => a.deleteAt!.getTime() - b.deleteAt!.getTime());
   const users = tab === "attivi" ? active : leaving;
+  const online = active.filter((u) => isOnline(u.lastSeenAt)).length;
   const history = await mailHistory(users), countries = countryList("it");
   return (
     <div className="adm">
-      <div className="ahead"><div><h1>Utenti</h1><p className="meta">Lettori registrati alla wiki ({active.length} attivi, di cui {active.filter((u) => u.mailConsent).length} con consenso a ricevere email su eventi e pubblicazioni). L&apos;amministratore è gestito a parte, in Sicurezza.</p></div></div>
+      <div className="ahead"><div><h1>Utenti</h1><p className="meta">Lettori registrati alla wiki ({active.length} attivi, {online} online ora, di cui {active.filter((u) => u.mailConsent).length} con consenso a ricevere email su eventi e pubblicazioni). L&apos;amministratore è gestito a parte, in Sicurezza.</p></div></div>
       <div className="ctabs2" role="tablist">
         <Link href="/admin/utenti" role="tab" aria-selected={tab === "attivi"} className={tab === "attivi" ? "on" : ""}>Attivi <em>{active.length}</em></Link>
         <Link href="/admin/utenti?s=eliminazione" role="tab" aria-selected={tab === "eliminazione"} className={tab === "eliminazione" ? "on" : ""}>In eliminazione <em>{leaving.length}</em></Link>
@@ -67,10 +71,12 @@ export default async function Utenti({ searchParams }: { searchParams: Promise<{
               <div className="pt">
                 <b>{u.name}</b>
                 <span>{u.email} · iscritto il {fmtDate(u.createdAt)} · {u._count.comments} commenti</span>
+                <span>Ultimo accesso: {u.lastSeenAt ? when(u.lastSeenAt) : "mai registrato"}</span>
                 <span>{[u.role ? roleLabel.it[u.role as Role] ?? u.role : "—", u.institute, u.callsign, u.club, countryName(u.country, "it"), u.locale === "en" ? "English" : "Italiano"].filter(Boolean).join(" · ")}</span>
               </div>
               {!u.deleteAt && (
                 <>
+                  {isOnline(u.lastSeenAt) && <span className="badge ok">● Online</span>}
                   {u.emailVerifiedAt
                     ? <span className="badge ok mailst" role="img" title="Email confermata" aria-label="Email confermata"><MailCheck size={15} /></span>
                     : <span className="badge draft mailst" role="img" title="Email da confermare" aria-label="Email da confermare"><MailQuestion size={15} /></span>}
@@ -87,6 +93,7 @@ export default async function Utenti({ searchParams }: { searchParams: Promise<{
                   verified: !!u.emailVerifiedAt, leaving: !!u.deleteAt, comments: u._count.comments,
                   info: [
                     ["Iscritto il", when(u.createdAt)],
+                    ["Ultimo accesso", u.lastSeenAt ? when(u.lastSeenAt) : "—"],
                     ["Email confermata", u.emailVerifiedAt ? when(u.emailVerifiedAt) : "No"],
                     ["Privacy accettata", u.privacyAcceptedAt ? when(u.privacyAcceptedAt) : "—"],
                     ["2FA", u.totpEnabled ? "Attivo" : "Non attivo"],

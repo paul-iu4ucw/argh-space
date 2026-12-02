@@ -34,6 +34,14 @@ export async function createUserSession(uid: number) {
 }
 export async function destroyUserSession() { (await cookies()).delete({ name: COOKIE, path: "/", domain: await sharedDomain() }); }
 
+/** Segna l'attività dell'utente, al massimo una volta al minuto. Un errore qui non deve mai chiudere la sessione. */
+async function seen(id: number) {
+  const now = new Date();
+  await prisma.user.updateMany({
+    where: { id, OR: [{ lastSeenAt: null }, { lastSeenAt: { lt: new Date(now.getTime() - 60_000) } }] }, data: { lastSeenAt: now },
+  }).catch((e) => console.error("ultima attività", e));
+}
+
 /** Utente collegato (verificato sul database) oppure null. */
 export async function currentUser() {
   const t = (await cookies()).get(COOKIE)?.value;
@@ -44,6 +52,8 @@ export async function currentUser() {
     const u = id ? await prisma.user.findUnique({ where: { id }, select: { id: true, name: true, deleteAt: true, sessionVersion: true } }) : null;
     if (u && u.sessionVersion !== Number(payload.v ?? 0)) return null; // sessione chiusa da un cambio password
     // con l'eliminazione richiesta la sessione non vale più: rientrando con la password l'eliminazione si annulla
-    return u && !u.deleteAt ? { id: u.id, name: u.name } : null;
+    if (!u || u.deleteAt) return null;
+    await seen(u.id);
+    return { id: u.id, name: u.name };
   } catch { return null; }
 }
