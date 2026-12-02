@@ -1354,3 +1354,22 @@ a.crs-topic:hover{border-color:var(--acc);transform:translateY(-2px)}
 @keyframes figflow{to{stroke-dashoffset:-15}}@keyframes figspin{to{rotate:360deg}}@keyframes figin{from{opacity:0;translate:-30px 0}}
 @media(prefers-reduced-motion:reduce){.fig .flow,.fig .spinning,.fig .photon{animation:none}}
 @media(max-width:560px){.fig{padding:10px}.fig text{font-size:21px}.fig text.small,.fig text.halo,.fig text.k1,.fig text.k2{font-size:19px}.fig text.dup{display:none}}
+
+/* admin > Utenti: tabella; sotto i 900px ogni riga diventa una scheda */
+.utable{overflow-x:auto}.utable table{width:100%;border-collapse:collapse;font-size:.9rem}
+.utable th{padding:12px 14px;text-align:left;font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--mute);border-bottom:1px solid var(--line);white-space:nowrap}
+.utable td{padding:12px 14px;vertical-align:middle;border-bottom:1px solid var(--line)}.utable tbody tr:last-child td{border-bottom:0}
+.utable tbody tr{transition:background .15s}.utable tbody tr:hover{background:rgba(var(--ink-rgb),.03)}
+.utable small{display:block;color:var(--mute);font-size:.78rem}.utable small:empty{display:none}
+.utable .num{text-align:center}.utable .nw{white-space:nowrap}.utable .end{width:1%}.utable .acts{justify-content:flex-end}
+.utable .who{display:flex;align-items:center;gap:12px;min-width:220px}.utable .who>span:last-child{min-width:0;overflow-wrap:anywhere}.utable .who b{display:block}
+.utable .av{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;font-weight:700;font-size:.82rem;color:var(--acc);background:rgba(var(--acc-rgb),.14)}
+.utable .av.on{box-shadow:0 0 0 2px var(--ok)}
+.utable .flags{display:flex;gap:6px;align-items:center}.utable .badge{order:0;margin-left:0}
+.utable .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:900px){
+  .utable thead{display:none}.utable table,.utable tbody,.utable tr,.utable td{display:block;width:auto}
+  .utable tr{padding:8px 0;border-bottom:1px solid var(--line)}.utable tbody tr:last-child{border-bottom:0}
+  .utable td{border:0;padding:5px 14px}.utable td.num{text-align:left}.utable td[data-l]::before{content:attr(data-l) ": ";color:var(--mute)}
+  .utable .end{width:auto}.utable .acts{justify-content:flex-start}
+}
