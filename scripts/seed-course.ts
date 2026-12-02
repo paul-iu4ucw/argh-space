@@ -15,7 +15,7 @@ async function main() {
   for (const [i, t] of topics.entries()) {
     // un argomento senza contenuti nasce in bozza: si pubblica dall'admin quando è pronto
     let topic = (await prisma.courseTopic.findUnique({ where: { slug: t.slug }, include: { _count: { select: { slides: true, questions: true } } } }))
-      ?? (await prisma.courseTopic.create({ data: { slug: t.slug, title: t.title, summary: t.summary, position: i + 1, published: !!t.levels }, include: { _count: { select: { slides: true, questions: true } } } }));
+      ?? (await prisma.courseTopic.create({ data: { slug: t.slug, title: t.title, summary: t.summary, position: t.position ?? i + 1, published: !!t.levels }, include: { _count: { select: { slides: true, questions: true } } } }));
     // una bozza ancora vuota che ora riceve i contenuti si pubblica; una bozza già compilata resta come l'ha lasciata l'admin
     if (t.levels && !topic.published && !topic._count.slides && !topic._count.questions) {
       topic = await prisma.courseTopic.update({ where: { id: topic.id }, data: { published: true }, include: { _count: { select: { slides: true, questions: true } } } });

@@ -47,21 +47,21 @@ const pill = (x: number, y: number, w: number, h: number) =>
 
 /** Lo spettro con la riga dell'idrogeno. */
 function spectrum(page: PDFPage, regular: PDFFont, bold: PDFFont) {
-  const base = 830, peak = 781;
-  let d = `M 400 ${base}`;
-  for (let x = 403, i = 0; x <= 1075; x += 3, i++) {
+  const base = 838, peak = BG_W / 2, from = peak - 337, to = peak + 337;
+  let d = `M ${from} ${base}`;
+  for (let x = from + 3, i = 0; x <= to; x += 3, i++) {
     // rumore deterministico: lo stesso attestato esce sempre uguale
-    const edge = Math.min(1, (x - 400) / 140, (1075 - x) / 140);
+    const edge = Math.min(1, (x - from) / 140, (to - x) / 140);
     const noise = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
-    const line = 100 * Math.exp(-(((x - peak) / 7) ** 2));
+    const line = 58 * Math.exp(-(((x - peak) / 7) ** 2));
     d += ` L ${x} ${(base - edge * noise * noise * 18 - line).toFixed(1)}`;
   }
   shape(page, d, { stroke: CYAN, width: 6, opacity: 0.18 });
   shape(page, d, { stroke: CYAN, width: 1.6 });
-  shape(page, `M ${peak - 6} 720 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0 M ${peak + 8} 716 L ${peak + 26} 708`, { stroke: WHITE, width: 1.4 });
-  shape(page, `M ${peak - 2} 720 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0`, { fill: WHITE });
-  write(page, "H I – 21 cm", 817, 705, { font: bold, size: 17 });
-  write(page, "1420,405751 MHz", 817, 727, { font: bold, size: 15 });
+  shape(page, `M ${peak - 6} 771 a 6 6 0 1 0 12 0 a 6 6 0 1 0 -12 0`, { stroke: WHITE, width: 1.4 });
+  shape(page, `M ${peak - 2} 771 a 2 2 0 1 0 4 0 a 2 2 0 1 0 -4 0`, { fill: WHITE });
+  center(page, "H I – 21 cm", 739, { font: bold, size: 17 });
+  center(page, "1420,405751 MHz", 758, { font: bold, size: 15 });
 }
 
 /** Attestato A4 orizzontale. */
@@ -95,15 +95,20 @@ export async function certificatePdf(c: CertData): Promise<Uint8Array> {
   shape(page, pill((BG_W - pw) / 2, 575, pw, 46), { fill: VIOLET });
   center(page, level, 607, levelStyle);
 
-  // argomenti superati: tra il livello e lo spettro, fino a due colonne
+  // argomenti superati: tra il livello e lo spettro; oltre tre, due colonne con il blocco centrato nella pagina
   const topics = c.topics.slice(0, 12), two = topics.length > 3;
-  const rows = two ? Math.ceil(topics.length / 2) : topics.length, step = Math.min(24, 72 / Math.max(rows - 1, 1));
-  topics.forEach((t, i) => {
-    const line = `• ${t}`, style = fit(line, { font: italic, size: Math.min(22, step - 2), color: SOFT }, two ? 370 : 700);
-    // con due colonne si lascia libero il centro, dove sale il picco con la sua etichetta
-    const cx = !two ? BG_W / 2 : i < rows ? 555 : 1135;
-    center(page, line, 648 + (two ? i % rows : i) * step, style, cx);
-  });
+  const rows = two ? Math.ceil(topics.length / 2) : topics.length, step = Math.min(23, 72 / Math.max(rows - 1, 1));
+  const style: Text = { font: italic, size: Math.min(21, step - 2), color: SOFT };
+  const items = topics.map((t) => ({ line: `• ${t}`, style: fit(`• ${t}`, style, two ? 440 : 700) }));
+  if (two) {
+    const columns = [items.slice(0, rows), items.slice(rows)];
+    const widths = columns.map((col) => Math.max(...col.map((t) => width(t.line, t.style)))), gap = 90;
+    let x = (BG_W - widths[0] - widths[1] - gap) / 2;
+    columns.forEach((col, n) => {
+      col.forEach((t, i) => write(page, t.line, x, 646 + i * step, t.style));
+      x += widths[n] + gap;
+    });
+  } else items.forEach((t, i) => center(page, t.line, 648 + i * step, t.style));
 
   spectrum(page, regular, bold);
 

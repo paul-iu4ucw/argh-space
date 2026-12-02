@@ -2,11 +2,12 @@
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Figure } from "../figures";
+import type { Photo } from "@/lib/course-photos";
 
 const FIG = /<p[^>]*>\s*\[\[figura:([a-z-]+)\]\]\s*<\/p>/; // split tiene il codice nelle posizioni dispari
 
 /** Slide una alla volta; l'ultima mostra il pulsante del quiz (passato come `end`). Anche con le frecce della tastiera. */
-export function Deck({ slides, level, end }: { slides: { id: number; title: string; html: string }[]; level: number; end: React.ReactNode }) {
+export function Deck({ slides, level, end }: { slides: { id: number; title: string; html: string; photo?: Photo }[]; level: number; end: React.ReactNode }) {
   const [i, setI] = useState(0);
   const last = slides.length - 1;
   const go = (n: number) => { setI(Math.max(0, Math.min(last, n))); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -23,6 +24,12 @@ export function Deck({ slides, level, end }: { slides: { id: number; title: stri
       <article className="crs-card crs-slide" key={s.id}>
         <p className="meta">Slide {i + 1} di {slides.length}</p>
         <h2>{s.title}</h2>
+        {s.photo && (
+          <figure className={s.photo.wide ? "crs-photo wide" : "crs-photo"}>
+            <a href={s.photo.src} target="_blank" rel="noreferrer" title="Apri l'immagine"><img src={s.photo.src} alt={s.photo.alt} /></a>
+            <figcaption>{s.photo.caption}<a href={s.photo.page} target="_blank" rel="noreferrer">{s.photo.credit} · Wikimedia Commons</a></figcaption>
+          </figure>
+        )}
         {s.html.split(FIG).map((part, n) => n % 2
           ? <Figure key={n} id={part} level={level} />
           : part.trim() && <div key={n} className="prose" dangerouslySetInnerHTML={{ __html: part }} />)}

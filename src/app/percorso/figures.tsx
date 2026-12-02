@@ -33,7 +33,7 @@ function Wave({ level }: { level: number }) {
   const cycles = 1 + (e - 1) * 4.5; // il disegno non è in scala: mostra solo che più frequenza = onda più corta
   const len = wl >= 1 ? `${it(wl, wl < 10 ? 1 : 0)} m` : `${it(wl * 100, wl < 0.1 ? 1 : 0)} cm`;
   const like = wl > 20 ? "più di un palazzo" : wl > 5 ? "come una casa" : wl > 1 ? "come una persona o un'auto" : wl > 0.3 ? "come un braccio" : wl > 0.1 ? "come una mano aperta" : "come un dito o meno";
-  const fq = f >= 1000 ? `${it(f / 1000, 2)} GHz` : `${it(f, f < 100 ? 1 : 0)} MHz`;
+  const fq = f >= 1000 ? `${it(f / 1000, 2)} GHz (${it(f, 0)} MHz)` : `${it(f, f < 100 ? 1 : 0)} MHz`;
   const x = (t: number) => 20 + t * 560;
   return (
     <Box caption={<>Disegno non in scala. Nel vuoto: lunghezza d&apos;onda × frequenza = 300 000 km/s.</>}>
