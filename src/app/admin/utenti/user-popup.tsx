@@ -6,6 +6,7 @@ import { ConfirmButton } from "../../confirm-button";
 import { ROLES, roleLabel, needsInstitute } from "@/lib/roles";
 import { useKeepForm } from "../../use-form";
 import { Modal } from "../rfi/forms";
+import { UserCourseTab } from "./user-course";
 
 export type UserSheet = {
   id: number; name: string; email: string; role: string; institute: string; callsign: string; club: string; country: string; locale: string; mailConsent: boolean;
@@ -58,16 +59,18 @@ function Resend({ id }: { id: number }) {
 }
 
 function Body({ u, countries, mails }: { u: UserSheet; countries: Countries; mails: MailRow[] | null }) {
-  const [tab, setTab] = useState<"data" | "mail" | "act">("data");
+  const [tab, setTab] = useState<"data" | "course" | "mail" | "act">("data");
   return (
     <div className="adlg-body">
       <div className="upop-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === "data"} onClick={() => setTab("data")}>Dati</button>
+        <button type="button" role="tab" aria-selected={tab === "course"} onClick={() => setTab("course")}>Corsi e attestati</button>
         <button type="button" role="tab" aria-selected={tab === "mail"} onClick={() => setTab("mail")}>Email{mails ? ` (${mails.length})` : ""}</button>
         <button type="button" role="tab" aria-selected={tab === "act"} onClick={() => setTab("act")}>Azioni</button>
       </div>
       {/* il modulo resta montato: cambiando scheda non si perde quello che si è scritto */}
       <div hidden={tab !== "data"}><Data u={u} countries={countries} /></div>
+      {tab === "course" && <UserCourseTab id={u.id} />}
       {tab === "mail" && (mails === null ? <p className="meta">Storico non disponibile: applica la migrazione del database.</p>
         : mails.length === 0 ? <p className="meta">Nessuna email registrata.</p>
         : <ul className="upop-mails">{mails.map((m) => (

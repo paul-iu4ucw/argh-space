@@ -1373,3 +1373,15 @@ a.crs-topic:hover{border-color:var(--acc);transform:translateY(-2px)}
   .utable td{border:0;padding:5px 14px}.utable td.num{text-align:left}.utable td[data-l]::before{content:attr(data-l) ": ";color:var(--mute)}
   .utable .end{width:auto}.utable .acts{justify-content:flex-start}
 }
+
+/* scheda utente > Corsi e attestati */
+.ucrs h3{display:flex;align-items:center;gap:7px;margin:16px 0 8px;font-size:.95rem}
+.ucrs-cert{display:flex;align-items:center;gap:6px;padding:9px 12px;margin-bottom:6px;border:1px solid var(--line);border-radius:12px}
+.ucrs-cert>div{flex:1;min-width:0;display:grid}.ucrs-cert span{color:var(--mute);font-size:.8rem;overflow-wrap:anywhere}
+.ucrs details{margin-top:12px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ucrs summary{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;cursor:pointer}.ucrs summary>span{flex:1}.ucrs summary b{font-size:.85rem}
+.ucrs progress{width:100%;height:7px;accent-color:var(--ok)}
+.ucrs ul{list-style:none;margin:10px 0 0;padding:0}.ucrs li{display:flex;gap:10px;align-items:flex-start;padding:6px 0;border-top:1px solid var(--line)}
+.ucrs li svg{flex:none;margin-top:4px;color:var(--mute)}.ucrs li.passed svg{color:var(--ok)}.ucrs li.open svg{color:var(--acc)}
+.ucrs li span{display:grid}.ucrs li small{color:var(--mute);font-size:.78rem}.ucrs li.locked{opacity:.65}
+.upop-tabs{flex-wrap:wrap}
