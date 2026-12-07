@@ -30,7 +30,7 @@ export async function DashShell({ active, children }: { active: "dashboard" | "t
   const admin = closed && (await isAdmin().catch(() => false));
   const M = CLOSED[lang === "en" ? "en" : "it"];
   const site = publicSite;
-  const T = lang === "en" ? { dash: "RF interference", scope: "Radio telescope", settings: "Preferences" } : { dash: "Interferenze RF", scope: "Radiotelescopio", settings: "Preferenze" };
+  const T = lang === "en" ? { dash: "RF interference", scope: "Radio telescope (1 m)", settings: "Preferences" } : { dash: "Interferenze RF", scope: "Radiotelescopio (1 m)", settings: "Preferenze" };
   const items = (
     <>
       <a href={`${site}/`}>{t.ui.nav.home}</a>

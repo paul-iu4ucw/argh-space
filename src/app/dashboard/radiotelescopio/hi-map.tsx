@@ -3,12 +3,13 @@
 // Stessa matematica delle mappe del software di analisi (arghhi/mappe.py): fascio gaussiano, rotazione piatta.
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ChevronDown, Pause, Play } from "lucide-react";
-import { Maps, color } from "./maps";
+import { Maps, type LiveSpot } from "./maps";
+import type { LiveState } from "@/lib/hi-live";
 type Lang = "it" | "en";
 
-type Profile = { key: string; session: string; ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[]; fascio: number; integral: number; peak: number; vPeak: number; tsysMisurata: boolean };
+type Profile = { key: string; session: string; provvisoria: boolean; ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[]; fascio: number; integral: number; peak: number; vPeak: number; tsysMisurata: boolean };
 
-type HiData = { fonte: string; aggiornato: string; sessioni: { id: string; az: number; el: number; fascio: number; tsysMisurata: boolean; v0: number; passo: number; profili: { ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[] }[] }[] };
+type HiData = { fonte: string; aggiornato: string; sessioni: { id: string; provvisoria?: boolean; az: number; el: number; fascio: number; tsysMisurata: boolean; v0: number; passo: number; profili: { ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[] }[] }[] };
 
 // ogni sessione copre un intervallo di velocità proprio: tutti i profili si riportano su una griglia comune
 function model(data: HiData) {
@@ -19,7 +20,7 @@ function model(data: HiData) {
     let integral = 0, peak = -Infinity, vPeak = 0;
     const t: (number | null)[] = V.map((v) => p.t[Math.round((v - s.v0) / s.passo)] ?? null);
     t.forEach((x, k) => { if (x === null) return; integral += x * s.passo; if (x > peak) { peak = x; vPeak = V[k]; } });
-    return { ...p, t, key: `${s.id}-${i}`, session: s.id, fascio: s.fascio, tsysMisurata: s.tsysMisurata, integral, peak, vPeak };
+    return { ...p, t, key: `${s.id}-${i}`, session: s.id, provvisoria: !!s.provvisoria, fascio: s.fascio, tsysMisurata: s.tsysMisurata, integral, peak, vPeak };
   }));
   const MAX_T = Math.max(...ALL.filter((p) => p.ok).map((p) => p.peak));
   const MIN_T = Math.min(0, ...ALL.map((p) => Math.min(...p.t.filter((t): t is number => t !== null))));
@@ -30,7 +31,7 @@ type Model = ReturnType<typeof model>;
 const TXT = {
   it: {
     kProfiles: "Profili affidabili", kPeak: "Picco massimo", kVel: "Velocità con segnale", kLon: "Longitudini coperte", kExcluded: (n: number) => `${n} disturbati esclusi`, kAt: (l: string) => `a l = ${l}°`, kAbove: "sopra 3 K",
-    advanced: "Avanzate", advancedHint: "osservazioni e riproduzione",
+    advanced: "Avanzate", advancedHint: "scegli le registrazioni",
     sessions: "Osservazioni", selected: (n: number, tot: number) => (n === tot ? `Tutte selezionate (${n})` : n === 1 ? "1 selezionata" : `${n} selezionate`), selectAll: "Seleziona tutte", profiles: "profili", beam: "fascio", play: "Riproduci", pause: "Pausa", pick: "Profilo",
     sky: "Dove ha guardato la parabola", skyHint: "Colore = idrogeno totale lungo quella direzione. Tocca un punto per vedere il suo spettro. I cerchi vuoti sono profili disturbati, esclusi dalle mappe.",
     spec: "Spettro", specHint: "Scorri sul grafico: nelle mappe «Galassia dall'alto» e «Longitudine–velocità» compare dove si trova quella velocità.",
@@ -47,10 +48,14 @@ const TXT = {
       "Le distanze assumono una rotazione piatta e sono indicative. Dentro l'orbita del Sole la stessa velocità corrisponde a due distanze.",
     ],
     source: "Dati e software di analisi su GitHub", updated: "dati aggiornati il",
+    live: {
+      legend: "Cerchio verde tratteggiato = dove guarda ora la parabola (si sposta col cielo). Cerchietti ambra = profili provvisori.",
+      provisional: "provvisorio",
+    },
   },
   en: {
     kProfiles: "Reliable profiles", kPeak: "Highest peak", kVel: "Velocities with signal", kLon: "Longitudes covered", kExcluded: (n: number) => `${n} disturbed left out`, kAt: (l: string) => `at l = ${l}°`, kAbove: "above 3 K",
-    advanced: "Advanced", advancedHint: "observations and playback",
+    advanced: "Advanced", advancedHint: "choose recordings",
     sessions: "Observations", selected: (n: number, tot: number) => (n === tot ? `All selected (${n})` : `${n} selected`), selectAll: "Select all", profiles: "profiles", beam: "beam", play: "Play", pause: "Pause", pick: "Profile",
     sky: "Where the dish looked", skyHint: "Colour = total hydrogen along that direction. Tap a point to see its spectrum. Hollow circles are disturbed profiles, left out of the maps.",
     spec: "Spectrum", specHint: "Move over the chart: the «Galaxy from above» and «Longitude–velocity» maps show where that velocity falls.",
@@ -67,6 +72,10 @@ const TXT = {
       "Distances assume flat rotation and are indicative. Inside the Sun's orbit the same velocity matches two distances.",
     ],
     source: "Data and analysis software on GitHub", updated: "data updated on",
+    live: {
+      legend: "Dashed green circle = where the dish is looking now (it moves with the sky). Amber circles = provisional profiles.",
+      provisional: "provisional",
+    },
   },
 } as const;
 
@@ -93,29 +102,6 @@ function Spectrum({ p, v, onV, T, M }: { M: Model; p: Profile; v: number | null;
       <polyline points={pts} className={`him-line${p.ok ? "" : " bad"}`} />
       {v !== null && <><line x1={x(v)} x2={x(v)} y1={PT} y2={PH - PB} className="him-cursor" />{at !== null && <circle cx={x(v)} cy={y(at)} r="4" className="him-mark" />}</>}
     </svg>
-  );
-}
-
-// ───────── tutti i profili (spettro dinamico) ─────────
-function Waterfall({ list, selected, onSelect, label, M }: { M: Model; list: Profile[]; selected: Profile; onSelect: (k: string) => void; label: string }) {
-  const { V, V_LO, MAX_T } = M;
-  const ref = useRef<HTMLCanvasElement>(null);
-  const row = 6;
-  useEffect(() => {
-    const cv = ref.current, ctx = cv?.getContext("2d"); if (!cv || !ctx) return;
-    cv.width = V.length; cv.height = list.length * row;
-    list.forEach((p, y) => p.t.forEach((t, x) => { ctx.fillStyle = t === null ? "#3a3f4b" : color(t / MAX_T); ctx.fillRect(x, y * row, 1, row); }));
-  }, [list, V, MAX_T]);
-  const i = list.findIndex((p) => p.key === selected.key);
-  return (
-    <div className="him-fall">
-      <canvas ref={ref} role="img" aria-label={label} onClick={(e) => {
-        const r = e.currentTarget.getBoundingClientRect(), k = Math.floor(((e.clientY - r.top) / r.height) * list.length);
-        if (list[k]) onSelect(list[k].key);
-      }} />
-      {i >= 0 && <i style={{ top: `${(i / list.length) * 100}%`, height: `${100 / list.length}%` }} />}
-      <div className="him-axis">{[-100, -50, 0, 50, 100].map((u) => <span key={u} style={{ left: `${((u - V_LO + 0.5) / V.length) * 100}%` }}>{u}</span>)}<small>km/s</small></div>
-    </div>
   );
 }
 
@@ -152,14 +138,18 @@ function MultiSelect({ label, summary, all, options, on, onToggle, onAll }: { la
   );
 }
 
-export function HiMap({ lang, data }: { lang: Lang; data: HiData }) {
+export function HiMap({ lang, data, live }: { lang: Lang; data: HiData; live: LiveState | null }) {
   const M = useMemo(() => model(data), [data]);
   const { V, ALL } = M;
   const T = TXT[lang], loc = lang === "it" ? "it-IT" : "en-GB";
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(data.sessioni.map((s) => [s.id, true])));
-  const [key, setKey] = useState(() => ALL.filter((p) => p.ok).reduce((a, b) => (b.integral > a.integral ? b : a)).key);
+  const [key, setKey] = useState(() => ALL.filter((p) => p.ok && !p.provvisoria).reduce((a, b) => (b.integral > a.integral ? b : a)).key);
   const [v, setV] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
+  // posizione verde solo con stato attivo e aggiornato, fase «registrazione» e puntamento stimato presente
+  const spot: LiveSpot | null = useMemo(() => (live && live.stato === "attivo" && !live.vecchio && live.fase === "registrazione" && live.puntamento && live.ra !== null && live.dec !== null
+    ? { ra: live.ra, dec: live.dec, t: Date.parse(live.ultimoProfilo ?? live.aggiornato), fascio: live.fascio ?? 14.8 } : null), [live]);
+  const [mapNote, setMapNote] = useState<string | undefined>();
   const list = useMemo(() => ALL.filter((p) => on[p.session]), [on, ALL]);
   const selected = list.find((p) => p.key === key) ?? list[0];
   const index = list.findIndex((p) => p.key === selected.key);
@@ -167,7 +157,7 @@ export function HiMap({ lang, data }: { lang: Lang; data: HiData }) {
   const hour = (iso: string) => new Date(iso).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 
   // indicatori sui profili affidabili delle osservazioni selezionate
-  const good = list.filter((p) => p.ok);
+  const good = list.filter((p) => p.ok && !p.provvisoria); // gli indicatori contano solo i dati validati
   const top = good.reduce((a, b) => (b.peak > a.peak ? b : a), good[0]);
   const withSignal = V.filter((_, k) => good.some((p) => (p.t[k] ?? 0) > 3));
   const lons = good.map((p) => p.l);
@@ -199,37 +189,29 @@ export function HiMap({ lang, data }: { lang: Lang; data: HiData }) {
           label={T.sessions}
           summary={T.selected(data.sessioni.filter((x) => on[x.id]).length, data.sessioni.length)}
           all={T.selectAll}
-          options={data.sessioni.map((x) => ({ id: x.id, title: day(x.profili[0].ora), detail: `az ${x.az}° · el ${x.el}° · ${x.profili.length} ${T.profiles} · ${T.beam} ${x.fascio.toFixed(0)}°` }))}
+          options={data.sessioni.map((x) => ({ id: x.id, title: day(x.profili[0].ora) + (x.provvisoria ? ` · ${T.live.provisional}` : ""), detail: `az ${x.az}° · el ${x.el}° · ${x.profili.length} ${T.profiles} · ${T.beam} ${x.fascio.toFixed(0)}°` }))}
           on={on}
           onToggle={toggle}
           onAll={() => setOn(Object.fromEntries(data.sessioni.map((x) => [x.id, true])))}
         />
-
-        <div className="him-player">
-          <button type="button" className="btn small" onClick={() => setPlaying(!playing)}>{playing ? <><Pause size={14} /> {T.pause}</> : <><Play size={14} /> {T.play}</>}</button>
-          <input type="range" min={0} max={list.length - 1} value={index} aria-label={T.pick} onChange={(e) => { setPlaying(false); setKey(list[+e.target.value].key); }} />
-          <output>
-            <b>{day(selected.ora)}, {hour(selected.ora)}</b> · l {selected.l.toFixed(1)}° · b {selected.b.toFixed(1)}° · {T.peak} {selected.peak.toFixed(1)} K @ {selected.vPeak} km/s
-            {!selected.ok && <em>{T.disturbed}</em>}
-          </output>
-        </div>
         </div>
       </details>
-      <p className="him-current">{day(selected.ora)}, {hour(selected.ora)} · l {selected.l.toFixed(1)}° · b {selected.b.toFixed(1)}°{!selected.ok && ` · ${T.disturbed}`}</p>
-
-      <Maps profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} lang={lang} />
+      <Maps profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} onNote={setMapNote} live={spot} legend={spot || list.some((p) => p.provvisoria) ? T.live.legend : undefined} lang={lang} />
 
       <div className="him-side">
       <section>
         <h2>{T.spec}</h2><p>{T.specHint} {lang === "it" ? "Velocità" : "Velocity"} {T.away}.</p>
         <Spectrum M={M} p={selected} v={v} onV={setV} T={T} />
       </section>
-
-      <section>
-        <h2>{T.fall}</h2><p>{T.fallHint}</p>
-        <Waterfall M={M} list={list} selected={selected} onSelect={(k) => { setPlaying(false); setKey(k); }} label={T.fall} />
-      </section>
-
+      <div className="him-player">
+        <button type="button" className="btn small" onClick={() => setPlaying(!playing)}>{playing ? <><Pause size={14} /> {T.pause}</> : <><Play size={14} /> {T.play}</>}</button>
+        <input type="range" min={0} max={list.length - 1} value={index} aria-label={T.pick} onChange={(e) => { setPlaying(false); setKey(list[+e.target.value].key); }} />
+        <output>
+          <b>{day(selected.ora)}, {hour(selected.ora)}</b> · l {selected.l.toFixed(1)}° · b {selected.b.toFixed(1)}° · {T.peak} {selected.peak.toFixed(1)} K @ {selected.vPeak} km/s
+          {!selected.ok && <em>{T.disturbed}</em>}
+        </output>
+      </div>
+      {mapNote && <p className="map-note" role="status">{mapNote}</p>}
       </div>
 
       <section className="him-notes">

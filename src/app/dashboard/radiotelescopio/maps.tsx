@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { Maximize2, Minus, Plus, Scan } from "lucide-react";
 
-export type MapProfile = { key: string; l: number; b: number; ok: boolean; fascio: number; integral: number; t: (number | null)[] };
+export type MapProfile = { key: string; session?: string; provvisoria?: boolean; ora?: string; ra?: number; dec?: number; l: number; b: number; ok: boolean; fascio: number; integral: number; t: (number | null)[] };
 type Lang = "it" | "en";
+/** Dove guardava la parabola all'istante t (ms): da lì la posizione si fa avanzare con la rotazione terrestre. */
+export type LiveSpot = { ra: number; dec: number; t: number; fascio: number };
 
 export const R0 = 8.15, V0 = 236, RAD = Math.PI / 180;
 const GREY = "#3a3f4b";
@@ -24,6 +26,9 @@ export const radialVelocity = (l: number, d: number, b = 0) => {
 };
 /** Posizione nella vista dall'alto di un punto a longitudine l e distanza d dal Sole. */
 const sunView = (l: number, d: number): [number, number] => [d * Math.sin(l * RAD), R0 - d * Math.cos(l * RAD)];
+/** Distanza dal Sole alla quale la direzione l esce dalla Galassia disegnata (raggio 16 kpc attorno al centro). */
+const GALAXY_R = 16;
+const edgeOf = (l: number) => { const c = Math.cos(l * RAD); return R0 * c + Math.sqrt(R0 * R0 * c * c - R0 * R0 + GALAXY_R * GALAXY_R); };
 const wrap = (d: number) => ((d + 540) % 360) - 180;
 
 // Oggetti di riferimento: nome, longitudine, distanza (kpc), spostamento etichetta
@@ -33,6 +38,31 @@ const LANDMARKS: [string, number, number, number, number][] = [
 ];
 const CONSTELLATIONS: [string, number][] = [["Sagittario", 5], ["Aquila", 45], ["Cigno", 80], ["Cassiopea", 120], ["Perseo", 150], ["Auriga", 175], ["Orione / Gemelli", 200], ["Cane Maggiore", 235], ["Vele", 265]];
 const FAR: [string, number][] = [["verso il Cigno", 80], ["verso l'Aquila", 45], ["verso Cassiopea", 120], ["verso Orione", 205]];
+
+/** Equatoriali J2000 → galattiche (gradi). */
+const toGalactic = (ra: number, dec: number): [number, number] => {
+  const a = ra * RAD, d = dec * RAD, ag = 192.85948 * RAD, dg = 27.12825 * RAD, lc = 122.93192 * RAD;
+  const b = Math.asin(Math.sin(dg) * Math.sin(d) + Math.cos(dg) * Math.cos(d) * Math.cos(a - ag));
+  const l = lc - Math.atan2(Math.cos(d) * Math.sin(a - ag), Math.cos(dg) * Math.sin(d) - Math.sin(dg) * Math.cos(d) * Math.cos(a - ag));
+  return [(((l / RAD) % 360) + 360) % 360, b / RAD];
+};
+/**
+ * Traiettoria della parabola in una registrazione: puntamento fisso in azimut/elevazione, quindi declinazione costante e ascensione retta che cresce
+ * a velocità siderale (15,041°/h). La linea è continua dal primo all'ultimo profilo, anche dove mancano dati.
+ */
+function trackOf(run: MapProfile[]): [number, number][] {
+  const pts = run.filter((q) => q.ora && q.ra !== undefined && q.dec !== undefined).map((q) => ({ t: Date.parse(q.ora!) / 3.6e6, ra: q.ra!, dec: q.dec! })).sort((a, b) => a.t - b.t);
+  if (pts.length < 2) return run.map((q) => [q.l, q.b]);
+  // giro completo: 360° di ascensione retta (un giorno siderale, 23,934 h) a partire dal primo profilo, così il percorso si vede anche dove non c'è registrazione
+  const t0 = pts[0].t, tEnd = pts[pts.length - 1].t, out: [number, number][] = [];
+  let k = 0;
+  for (let t = t0; t <= t0 + 360 / 15.0410686 + 1e-9; t += 1 / 12) {
+    while (k < pts.length - 2 && pts[k + 1].t < t) k++;
+    const a = pts[k], b = pts[k + 1], f = t >= tEnd ? 1 : b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
+    out.push(toGalactic(pts[0].ra + 15.0410686 * (t - t0), a.dec + (b.dec - a.dec) * f));
+  }
+  return out;
+}
 
 // ───────── griglie ─────────
 type Grid = { nx: number; ny: number; x0: number; y0: number; dx: number; dy: number; v: Float32Array; max: number; missing?: Uint8Array };
@@ -159,6 +189,13 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
     return { x0: cx - (unit * pw) / 2, x1: cx + (unit * pw) / 2, y0: cy - (unit * ph) / 2, y1: cy + (unit * ph) / 2 };
   }, [win, equal, pw, ph]);
 
+  // la finestra non può uscire dalla mappa né allargarsi oltre la vista iniziale: si può ingrandire e spostarsi, non allontanarsi
+  const clamp = (w: Win): Win => {
+    const fit = (a: number, b: number, lo: number, hi: number): [number, number] => { const size = Math.min(b - a, hi - lo), start = Math.max(lo, Math.min(hi - size, a)); return [start, start + size]; };
+    const [x0, x1] = fit(w.x0, w.x1, home.x0, home.x1), [y0, y1] = fit(w.y0, w.y1, home.y0, home.y1);
+    return { x0, x1, y0, y1 };
+  };
+
   const image = useMemo(() => {
     // la pagina viene generata anche sul server, dove non c'è il browser: l'immagine si prepara solo lì dove si disegna
     if (typeof document === "undefined") return null;
@@ -205,8 +242,8 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
   const zoom = (f: number, px = ML + pw / 2, py = MT + ph / 2) => {
     const [x, y] = world(px, py);
     const span = (view.x1 - view.x0) * f, full = home.x1 - home.x0;
-    if (span < full / 40 || span > full * 1.6) return;
-    setWin({ x0: x + (view.x0 - x) * f, x1: x + (view.x1 - x) * f, y0: y + (view.y0 - y) * f, y1: y + (view.y1 - y) * f });
+    if (span < full / 40) return;
+    setWin(clamp({ x0: x + (view.x0 - x) * f, x1: x + (view.x1 - x) * f, y0: y + (view.y0 - y) * f, y1: y + (view.y1 - y) * f }));
   };
   const wheel = useRef(zoom);
   useEffect(() => { wheel.current = zoom; });
@@ -230,7 +267,7 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
     if (d) {
       const dx = ((px - d.x) / pw) * (d.win.x1 - d.win.x0), dy = ((py - d.y) / ph) * (d.win.y1 - d.win.y0);
       if (Math.abs(px - d.x) + Math.abs(py - d.y) > 4) d.moved = true;
-      if (d.moved) setWin({ x0: d.win.x0 - dx, x1: d.win.x1 - dx, y0: d.win.y0 + dy, y1: d.win.y1 + dy });
+      if (d.moved) setWin(clamp({ x0: d.win.x0 - dx, x1: d.win.x1 - dx, y0: d.win.y0 + dy, y1: d.win.y1 + dy }));
     }
     if (px >= ML && px <= ML + pw && py >= MT && py <= MT + ph) setInfo(read(...world(px, py)));
   };
@@ -244,7 +281,6 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
         <button type="button" onClick={() => zoom(1.35)} title={zoomOut} aria-label={zoomOut}><Minus size={15} /></button>
         <button type="button" onClick={() => setWin(home)} title={reset} aria-label={reset}><Maximize2 size={14} /></button>
       </div>
-      {note && <p className="map-note" role="status">{note}</p>}
       <canvas ref={ref} role="img" aria-label={label} style={{ width: "100%", height }}
         onPointerDown={(e) => { const [x, y] = local(e); drag.current = { x, y, win: view, moved: false }; e.currentTarget.setPointerCapture(e.pointerId); move(e); }}
         onPointerMove={move}
@@ -295,13 +331,19 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   ctx.textAlign = align; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y);
 }
 
-export function Maps({ profiles, V, selected, v, onSelect, lang }: { profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; lang: Lang }) {
+export function Maps({ profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
   const T = TXT[lang];
   const [tab, setTab] = useState<Tab>("sky");
   const ok = useMemo(() => profiles.filter((p) => p.ok), [profiles]);
   const sky = useMemo(() => skyGrid(ok), [ok]);
   const lv = useMemo(() => lvGrid(ok, V), [ok, V]);
   const plane = useMemo(() => planeGrid(ok, V), [ok, V]);
+
+  // posizione attuale della parabola (solo se il puntamento è stato stimato): si aggiorna da sola, il cielo scorre a 15°/h
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => { if (!live) return; const id = window.setInterval(() => setNow(Date.now()), 20_000); return () => window.clearInterval(id); }, [live]);
+  const here = useMemo(() => (live ? toGalactic(live.ra + (15.0410686 * (now - live.t)) / 3.6e6, live.dec) : null), [live, now]);
+  const GREEN = "#3ddc84";
 
   const nearest = (l: number, b: number | null) => {
     let best: MapProfile | null = null, bd = Infinity;
@@ -316,10 +358,27 @@ export function Maps({ profiles, V, selected, v, onSelect, lang }: { profiles: M
     for (let y = -60; y <= 60; y += 30) { ctx.beginPath(); ctx.moveTo(p.X(-180), p.Y(y)); ctx.lineTo(p.X(180), p.Y(y)); ctx.stroke(); }
     ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(p.X(-180), p.Y(0)); ctx.lineTo(p.X(180), p.Y(0)); ctx.stroke(); ctx.setLineDash([]);
     const x = (l: number) => p.X(-wrap(l));
-    for (const q of profiles) {
-      ctx.beginPath(); ctx.arc(x(q.l), p.Y(q.b), 2.4, 0, 7);
-      if (q.ok) { ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#000"; } else ctx.strokeStyle = "#fff";
+    // percorso della parabola durante la registrazione scelta, continuo anche dove mancano profili; ai bordi (l = ±180°) esce da un lato e rientra dall'altro
+    const track = trackOf(profiles.filter((q) => q.session === selected.session));
+    if (track.length > 1) {
+      ctx.strokeStyle = "#29e6ff"; ctx.lineWidth = 2; ctx.lineJoin = "round"; ctx.beginPath();
+      for (let i = 1; i < track.length; i++) {
+        const x0 = -wrap(track[i - 1][0]), y0 = track[i - 1][1], y1 = track[i][1];
+        const x1 = -wrap(track[i][0]), shift = x1 - x0 > 180 ? -360 : x1 - x0 < -180 ? 360 : 0;
+        // segmento vicino a x0 (esce dal bordo) e, se attraversa il bordo, la sua copia che rientra dal lato opposto
+        ctx.moveTo(p.X(x0), p.Y(y0)); ctx.lineTo(p.X(x1 + shift), p.Y(y1));
+        if (shift) { ctx.moveTo(p.X(x0 - shift), p.Y(y0)); ctx.lineTo(p.X(x1), p.Y(y1)); }
+      }
       ctx.stroke();
+    }
+    // profili provvisori (sessione in corso, da validare): cerchietti ambra tratteggiati
+    ctx.strokeStyle = "#ffb347"; ctx.lineWidth = 1.2; ctx.setLineDash([2, 2]);
+    for (const q of profiles) if (q.provvisoria) { ctx.beginPath(); ctx.arc(x(q.l), p.Y(q.b), 3, 0, 7); ctx.stroke(); }
+    ctx.setLineDash([]);
+    if (here && live) {
+      const rr = Math.abs(p.Y(live.fascio / 2) - p.Y(0));
+      ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(x(here[0]), p.Y(here[1]), rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.arc(x(here[0]), p.Y(here[1]), 4, 0, 7); ctx.fillStyle = GREEN; ctx.fill(); ctx.strokeStyle = "#000"; ctx.lineWidth = 1; ctx.stroke();
     }
     const r = Math.abs(p.Y(selected.fascio / 2) - p.Y(0));
     ctx.strokeStyle = "#29e6ff"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x(selected.l), p.Y(selected.b), r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
@@ -328,6 +387,7 @@ export function Maps({ profiles, V, selected, v, onSelect, lang }: { profiles: M
 
   const lvOverlay = (ctx: CanvasRenderingContext2D, p: Proj) => {
     ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.setLineDash([2, 4]); ctx.beginPath(); ctx.moveTo(p.X(-360), p.Y(0)); ctx.lineTo(p.X(0), p.Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    if (here) { ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(p.X(-here[0]), p.Y(V[V.length - 1])); ctx.lineTo(p.X(-here[0]), p.Y(V[0])); ctx.stroke(); ctx.setLineDash([]); }
     if (!selected.ok || Math.abs(selected.b) > 5) return; // non contribuisce al diagramma: lo dice la nota sotto
     const x = p.X(-selected.l);
     ctx.strokeStyle = "#29e6ff"; ctx.lineWidth = 1.5;
@@ -369,8 +429,10 @@ export function Maps({ profiles, V, selected, v, onSelect, lang }: { profiles: M
   const dists = useMemo(() => {
     if (v === null || !selected.ok || Math.abs(selected.b) > 10 || Math.abs(Math.sin(selected.l * RAD)) < 0.25) return null;
     const out: number[] = [];
+    // solo dentro la Galassia disegnata: oltre il bordo non ci sono dati e il punto uscirebbe dalla linea
     let prev = radialVelocity(selected.l, 0.1) - v;
-    for (let d = 0.15; d <= 20; d += 0.05) {
+    const edge = edgeOf(selected.l);
+    for (let d = 0.15; d <= edge; d += 0.05) {
       const cur = radialVelocity(selected.l, d) - v;
       if (prev * cur < 0) out.push(d - 0.025);
       prev = cur;
@@ -381,8 +443,10 @@ export function Maps({ profiles, V, selected, v, onSelect, lang }: { profiles: M
 
   const planeOverlay = (ctx: CanvasRenderingContext2D, p: Proj) => {
     planeBase(ctx, p, false);
+    if (here) { const [gx, gy] = sunView(here[0], edgeOf(here[0])); ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(p.X(0), p.Y(R0)); ctx.lineTo(p.X(gx), p.Y(gy)); ctx.stroke(); ctx.setLineDash([]); }
     if (!selected.ok || Math.abs(selected.b) > 10) return;
-    const [ex, ey] = sunView(selected.l, 16);
+    // la direzione di vista va dal Sole fino al bordo della Galassia (raggio 16 kpc), da qualunque parte guardi
+    const [ex, ey] = sunView(selected.l, edgeOf(selected.l));
     ctx.strokeStyle = "#29e6ff"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.X(0), p.Y(R0)); ctx.lineTo(p.X(ex), p.Y(ey)); ctx.stroke();
     // dove si troverebbe il gas alla velocità indicata sullo spettro; con due soluzioni, A è la più vicina
     (dists ?? []).forEach((d, i) => {
@@ -400,6 +464,9 @@ export function Maps({ profiles, V, selected, v, onSelect, lang }: { profiles: M
   const pickPlane = (x: number, y: number) => nearest((Math.atan2(x, R0 - y) / RAD + 360) % 360, null);
 
   const note = (max: number) => (!selected.ok ? T.bad : Math.abs(selected.b) > max ? T.notUsed(selected.b.toFixed(1), max) : undefined);
+  // i messaggi non stanno sopra il grafico (lo sposterebbero): li mostra chi usa la mappa, sotto la riproduzione
+  const message = tab === "lv" ? note(5) : tab === "top" ? note(10) ?? distNote : undefined;
+  useEffect(() => { onNote(message); }, [message, onNote]);
   const common = { zoomIn: T.zoomIn, zoomOut: T.zoomOut, reset: T.reset, help: T.hint };
   const kpc = (n: number) => String(+n.toFixed(1));
   const ls = ok.map((p) => p.l), bs = ok.map((p) => p.b);
@@ -414,19 +481,20 @@ export function Maps({ profiles, V, selected, v, onSelect, lang }: { profiles: M
         {(Object.keys(T.tabs) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{T.tabs[k]}</button>)}
       </div>
       <p>{T.help[tab]}</p>
-      {tab === "sky" && <MapCanvas key="sky" {...common} start={observed} narrow={0.9} note={selected.ok ? undefined : T.bad} grid={sky} home={wholeSky} equal ratio={0.5} label={T.tabs.sky} presets={[{ label: T.observed, win: observed }, { label: T.all, win: wholeSky }]}
+      {tab === "sky" && <MapCanvas key="sky" {...common} narrow={0.9} grid={sky} home={wholeSky} equal ratio={0.5} label={T.tabs.sky} presets={[{ label: T.all, win: wholeSky }]}
         overlay={skyOverlay} xTick={(x) => `${lonOf(x).toFixed(0)}°`} yTick={(y) => `${y.toFixed(0)}°`} xTitle={T.lon} yTitle={T.lat}
         read={(x, y) => { const t = sample(sky, x, y); return `l ${lonOf(x).toFixed(1)}° · b ${y.toFixed(1)}° · ${t === null ? T.none : `${t.toFixed(0)} ${T.unit}`}`; }}
         onPick={(x, y) => nearest(lonOf(x), y)} />}
-      {tab === "lv" && <MapCanvas key="lv" {...common} start={{ x0: observed.x0, x1: observed.x1, y0: -140, y1: 140 }} narrow={0.9} note={note(5)} grid={lv} home={{ x0: -270, x1: 0, y0: -150, y1: 150 }} equal={false} ratio={0.5} label={T.tabs.lv}
+      {tab === "lv" && <MapCanvas key="lv" {...common} start={{ x0: observed.x0, x1: observed.x1, y0: -140, y1: 140 }} narrow={0.9} grid={lv} home={{ x0: -270, x1: 0, y0: -150, y1: 150 }} equal={false} ratio={0.5} label={T.tabs.lv}
         presets={[{ label: T.observed, win: { x0: observed.x0, x1: observed.x1, y0: -140, y1: 140 } }, { label: T.all, win: { x0: -270, x1: 0, y0: -150, y1: 150 } }]}
         overlay={lvOverlay} xTick={(x) => `${(-x).toFixed(0)}°`} xTitle={T.lon} yTitle={T.vel}
         read={(x, y) => { const t = sample(lv, x, y); return `l ${(-x).toFixed(1)}° · v ${y.toFixed(0)} km/s · ${t === null ? T.none : `${t.toFixed(1)} K`}`; }}
         onPick={(x) => nearest(-x, 0)} />}
-      {tab === "top" && <MapCanvas key="top" {...common} note={note(10) ?? distNote} grid={plane} home={galaxy} equal ratio={0.72} label={T.tabs.top} presets={[{ label: T.galaxy, win: galaxy }, { label: T.around, win: around }]}
+      {tab === "top" && <MapCanvas key="top" {...common} grid={plane} home={galaxy} equal ratio={0.72} label={T.tabs.top} presets={[{ label: T.galaxy, win: galaxy }, { label: T.around, win: around }]}
         overlay={planeOverlay} xTick={kpc} xTitle="kpc" yTitle="kpc" read={planeRead} onPick={pickPlane} />}
       {tab === "ref" && <MapCanvas key="ref" {...common} grid={plane} home={around} equal ratio={0.72} label={T.tabs.ref} presets={[{ label: T.around, win: around }, { label: T.galaxy, win: galaxy }]}
         overlay={(ctx, p) => planeBase(ctx, p, true)} xTick={kpc} xTitle="kpc" yTitle="kpc" read={planeRead} onPick={pickPlane} />}
+    {legend && <p className="map-legend">{legend}</p>}
     </section>
   );
 }

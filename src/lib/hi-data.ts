@@ -10,7 +10,7 @@ export const HI_DIR = "mappe/dati";
 const PREFIX = "hi_session:", HIDDEN = "hi_hidden";
 
 export type HiProfile = { ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[] };
-export type HiSession = { id: string; sito: string; az: number; el: number; fascio: number; tsys: number; tsysMisurata: boolean; efficienza: number; correlazione: number; v0: number; passo: number; profili: HiProfile[] };
+export type HiSession = { id: string; sito: string; az: number; el: number; fascio: number; tsys: number; tsysMisurata: boolean; efficienza: number; correlazione: number; provvisoria?: boolean; v0: number; passo: number; profili: HiProfile[] };
 export type HiData = { fonte: string; aggiornato: string; sessioni: HiSession[] };
 type Stored = { session: HiSession; from: string | null; to: string | null; fetchedAt: string };
 
