@@ -1385,3 +1385,8 @@ a.crs-topic:hover{border-color:var(--acc);transform:translateY(-2px)}
 .ucrs li svg{flex:none;margin-top:4px;color:var(--mute)}.ucrs li.passed svg{color:var(--ok)}.ucrs li.open svg{color:var(--acc)}
 .ucrs li span{display:grid}.ucrs li small{color:var(--mute);font-size:.78rem}.ucrs li.locked{opacity:.65}
 .upop-tabs{flex-wrap:wrap}
+.reg-row{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.reg-info{min-width:0;flex:1 1 280px}.reg-info p{margin:4px 0 0;color:var(--mute);font-size:.88rem}
+.reg-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.reg-acts form{margin:0}
+.reg-form{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.reg-form label{display:grid;gap:2px;font-size:.78rem;color:var(--mute)}
+.reg-form input[type=datetime-local]{width:auto;padding:6px 8px;font-size:.85rem}

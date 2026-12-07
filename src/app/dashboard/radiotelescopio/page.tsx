@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { Info } from "lucide-react";
 import { DashShell } from "../shell";
 import { HiMap } from "./hi-map";
+import { hiData } from "@/lib/hi-data";
 import { getContent } from "@/lib/i18n";
 import { canSeeDashboard, isDashboardPublic } from "@/lib/dash-access";
 
@@ -32,7 +33,7 @@ export default async function Radiotelescopio() {
           <div><h1>{L.title}</h1><p>{L.intro}</p></div>
         </header>
         <p className="dx-premise" role="note"><Info size={17} aria-hidden /><span><b>{L.dishT}</b> {L.dish}</span></p>
-        <HiMap lang={lang} />
+        <HiMap lang={lang} data={await hiData()} />
       </div>
     </DashShell>
   );

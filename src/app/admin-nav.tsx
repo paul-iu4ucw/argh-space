@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, BookOpen, ChevronDown, ExternalLink, GraduationCap, LayoutDashboard, ListChecks, MessageSquare, Newspaper, Palette, Radio, Settings, ShieldCheck, ToggleRight, Users, Wrench } from "lucide-react";
+import { Activity, BookOpen, ChevronDown, Database, ExternalLink, GraduationCap, LayoutDashboard, ListChecks, MessageSquare, Newspaper, Palette, Radio, Settings, ShieldCheck, ToggleRight, Users, Wrench } from "lucide-react";
 
 /** Menu laterale dell'area admin, in stile WordPress: sezioni, con i gruppi della wiki sotto "Wiki". */
 export function AdminNav({ counts, extra }: { counts: { users: number; comments: number }; extra?: React.ReactNode }) {
@@ -35,6 +35,7 @@ export function AdminNav({ counts, extra }: { counts: { users: number; comments:
         {item("/admin/commenti", <MessageSquare size={17} />, "Commenti da approvare", counts.comments)}
 
         <p className="agroup">Radio</p>
+        {item("/admin/registrazioni", <Database size={17} />, "Registrazioni")}
         {tree("/admin/rfi", <Activity size={17} />, "Monitoraggio RFI", on("/admin/rfi"), <>
           {sub("/admin/rfi", <LayoutDashboard size={13} />, "Riepilogo", path === "/admin/rfi")}
           {sub("/admin/rfi/stazioni", <Radio size={13} />, "Stazioni")}

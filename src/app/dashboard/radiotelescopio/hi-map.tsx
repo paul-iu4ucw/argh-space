@@ -1,26 +1,31 @@
 "use client";
-// Mappa interattiva delle osservazioni HI di A.R.G.H. (dati in src/data/hi-mappe.json, vedi scripts/aggiorna-mappa-hi.mjs).
+// Mappa interattiva delle osservazioni HI di A.R.G.H. (dati da src/lib/hi-data.ts, gestiti in Gestione > Registrazioni).
 // Stessa matematica delle mappe del software di analisi (arghhi/mappe.py): fascio gaussiano, rotazione piatta.
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ChevronDown, Pause, Play } from "lucide-react";
-import data from "@/data/hi-mappe.json";
 import { Maps, color } from "./maps";
 type Lang = "it" | "en";
 
 type Profile = { key: string; session: string; ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[]; fascio: number; integral: number; peak: number; vPeak: number; tsysMisurata: boolean };
 
+type HiData = { fonte: string; aggiornato: string; sessioni: { id: string; az: number; el: number; fascio: number; tsysMisurata: boolean; v0: number; passo: number; profili: { ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[] }[] }[] };
+
 // ogni sessione copre un intervallo di velocità proprio: tutti i profili si riportano su una griglia comune
-const STEP = data.sessioni[0].passo;
-const V_LO = Math.min(...data.sessioni.map((s) => s.v0)), V_HI = Math.max(...data.sessioni.map((s) => s.v0 + (s.profili[0].t.length - 1) * s.passo));
-const V = Array.from({ length: Math.round((V_HI - V_LO) / STEP) + 1 }, (_, i) => V_LO + i * STEP);
-const ALL: Profile[] = data.sessioni.flatMap((s) => s.profili.map((p, i) => {
-  let integral = 0, peak = -Infinity, vPeak = 0;
-  const t: (number | null)[] = V.map((v) => p.t[Math.round((v - s.v0) / s.passo)] ?? null);
-  t.forEach((x, k) => { if (x === null) return; integral += x * s.passo; if (x > peak) { peak = x; vPeak = V[k]; } });
-  return { ...p, t, key: `${s.id}-${i}`, session: s.id, fascio: s.fascio, tsysMisurata: s.tsysMisurata, integral, peak, vPeak };
-}));
-const MAX_T = Math.max(...ALL.filter((p) => p.ok).map((p) => p.peak));
-const MIN_T = Math.min(0, ...ALL.map((p) => Math.min(...p.t.filter((t): t is number => t !== null))));
+function model(data: HiData) {
+  const STEP = data.sessioni[0].passo;
+  const V_LO = Math.min(...data.sessioni.map((s) => s.v0)), V_HI = Math.max(...data.sessioni.map((s) => s.v0 + (s.profili[0].t.length - 1) * s.passo));
+  const V = Array.from({ length: Math.round((V_HI - V_LO) / STEP) + 1 }, (_, i) => V_LO + i * STEP);
+  const ALL: Profile[] = data.sessioni.flatMap((s) => s.profili.map((p, i) => {
+    let integral = 0, peak = -Infinity, vPeak = 0;
+    const t: (number | null)[] = V.map((v) => p.t[Math.round((v - s.v0) / s.passo)] ?? null);
+    t.forEach((x, k) => { if (x === null) return; integral += x * s.passo; if (x > peak) { peak = x; vPeak = V[k]; } });
+    return { ...p, t, key: `${s.id}-${i}`, session: s.id, fascio: s.fascio, tsysMisurata: s.tsysMisurata, integral, peak, vPeak };
+  }));
+  const MAX_T = Math.max(...ALL.filter((p) => p.ok).map((p) => p.peak));
+  const MIN_T = Math.min(0, ...ALL.map((p) => Math.min(...p.t.filter((t): t is number => t !== null))));
+  return { V, V_LO, ALL, MAX_T, MIN_T };
+}
+type Model = ReturnType<typeof model>;
 
 const TXT = {
   it: {
@@ -67,7 +72,8 @@ const TXT = {
 
 // ───────── spettro del profilo ─────────
 const PW = 560, PH = 250, PL = 40, PB = 34, PT = 10;
-function Spectrum({ p, v, onV, T }: { p: Profile; v: number | null; onV: (v: number | null) => void; T: (typeof TXT)[Lang] }) {
+function Spectrum({ p, v, onV, T, M }: { M: Model; p: Profile; v: number | null; onV: (v: number | null) => void; T: (typeof TXT)[Lang] }) {
+  const { V, MIN_T, MAX_T } = M;
   const lo = Math.floor(MIN_T / 5) * 5, hi = Math.ceil(MAX_T / 5) * 5, v0 = V[0], v1 = V[V.length - 1];
   const x = (u: number) => PL + ((u - v0) / (v1 - v0)) * (PW - PL - 8);
   const y = (t: number) => PT + (1 - (t - lo) / (hi - lo)) * (PH - PT - PB);
@@ -91,14 +97,15 @@ function Spectrum({ p, v, onV, T }: { p: Profile; v: number | null; onV: (v: num
 }
 
 // ───────── tutti i profili (spettro dinamico) ─────────
-function Waterfall({ list, selected, onSelect, label }: { list: Profile[]; selected: Profile; onSelect: (k: string) => void; label: string }) {
+function Waterfall({ list, selected, onSelect, label, M }: { M: Model; list: Profile[]; selected: Profile; onSelect: (k: string) => void; label: string }) {
+  const { V, V_LO, MAX_T } = M;
   const ref = useRef<HTMLCanvasElement>(null);
   const row = 6;
   useEffect(() => {
     const cv = ref.current, ctx = cv?.getContext("2d"); if (!cv || !ctx) return;
     cv.width = V.length; cv.height = list.length * row;
     list.forEach((p, y) => p.t.forEach((t, x) => { ctx.fillStyle = t === null ? "#3a3f4b" : color(t / MAX_T); ctx.fillRect(x, y * row, 1, row); }));
-  }, [list]);
+  }, [list, V, MAX_T]);
   const i = list.findIndex((p) => p.key === selected.key);
   return (
     <div className="him-fall">
@@ -145,13 +152,15 @@ function MultiSelect({ label, summary, all, options, on, onToggle, onAll }: { la
   );
 }
 
-export function HiMap({ lang }: { lang: Lang }) {
+export function HiMap({ lang, data }: { lang: Lang; data: HiData }) {
+  const M = useMemo(() => model(data), [data]);
+  const { V, ALL } = M;
   const T = TXT[lang], loc = lang === "it" ? "it-IT" : "en-GB";
   const [on, setOn] = useState<Record<string, boolean>>(() => Object.fromEntries(data.sessioni.map((s) => [s.id, true])));
   const [key, setKey] = useState(() => ALL.filter((p) => p.ok).reduce((a, b) => (b.integral > a.integral ? b : a)).key);
   const [v, setV] = useState<number | null>(null);
   const [playing, setPlaying] = useState(false);
-  const list = useMemo(() => ALL.filter((p) => on[p.session]), [on]);
+  const list = useMemo(() => ALL.filter((p) => on[p.session]), [on, ALL]);
   const selected = list.find((p) => p.key === key) ?? list[0];
   const index = list.findIndex((p) => p.key === selected.key);
   const day = (iso: string) => new Date(iso).toLocaleDateString(loc, { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Rome" });
@@ -213,12 +222,12 @@ export function HiMap({ lang }: { lang: Lang }) {
       <div className="him-side">
       <section>
         <h2>{T.spec}</h2><p>{T.specHint} {lang === "it" ? "Velocità" : "Velocity"} {T.away}.</p>
-        <Spectrum p={selected} v={v} onV={setV} T={T} />
+        <Spectrum M={M} p={selected} v={v} onV={setV} T={T} />
       </section>
 
       <section>
         <h2>{T.fall}</h2><p>{T.fallHint}</p>
-        <Waterfall list={list} selected={selected} onSelect={(k) => { setPlaying(false); setKey(k); }} label={T.fall} />
+        <Waterfall M={M} list={list} selected={selected} onSelect={(k) => { setPlaying(false); setKey(k); }} label={T.fall} />
       </section>
 
       </div>
