@@ -6,7 +6,17 @@ import "server-only";
 import { HI_REPO, parseSession, type HiSession } from "./hi-data";
 
 const BASE = process.env.HI_LIVE_BASE ?? `https://raw.githubusercontent.com/${HI_REPO}/live/live`; // HI_LIVE_BASE solo per prove locali
-const REVALIDATE_S = 300;
+const TTL_MS = 60_000; // cache in memoria: quella dei fetch di Next in produzione non si rinnovava
+const memo = new Map<string, { t: number; v: Promise<string | null> }>();
+/** Testo di un file del ramo live, con cache breve; null se non raggiungibile. */
+function leggi(url: string, timeoutMs: number): Promise<string | null> {
+  const hit = memo.get(url);
+  if (hit && Date.now() - hit.t < TTL_MS) return hit.v;
+  const v = fetch(url, { cache: "no-store", signal: AbortSignal.timeout(timeoutMs) }).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+  memo.set(url, { t: Date.now(), v });
+  void v.then((x) => { if (x === null) memo.delete(url); });
+  return v;
+}
 /** Oltre questo tempo dall'ultimo aggiornamento lo stato non è più affidabile: non si può sapere se sta ancora registrando. */
 export const STALE_MIN = 180;
 
@@ -60,9 +70,8 @@ export function parseLive(raw: unknown, now = Date.now()): LiveState | null {
 /** Stato corrente, o null se non c'è (ramo/file assenti o GitHub non risponde): il sito funziona lo stesso. */
 export async function liveState(): Promise<LiveState | null> {
   try {
-    const r = await fetch(`${BASE}/stato.json`, { next: { revalidate: REVALIDATE_S }, signal: AbortSignal.timeout(8_000) });
-    if (!r.ok) return null;
-    return parseLive(await r.json());
+    const t = await leggi(`${BASE}/stato.json`, 8_000);
+    return t ? parseLive(JSON.parse(t)) : null;
   } catch { return null; }
 }
 
@@ -70,9 +79,9 @@ export async function liveState(): Promise<LiveState | null> {
 export async function liveSession(id: string): Promise<HiSession | null> {
   if (!/^\d{8}-\d{4}$/.test(id)) return null;
   try {
-    const r = await fetch(`${BASE}/dati/${id}.csv`, { next: { revalidate: REVALIDATE_S }, signal: AbortSignal.timeout(15_000) });
-    if (!r.ok) return null;
-    const s = parseSession(await r.text());
+    const t = await leggi(`${BASE}/dati/${id}.csv`, 15_000);
+    if (!t) return null;
+    const s = parseSession(t);
     return s.id === id && s.profili.length ? s : null;
   } catch { return null; }
 }
