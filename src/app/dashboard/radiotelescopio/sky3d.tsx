@@ -2,41 +2,18 @@
 // Cielo «da dentro»: si guarda la sfera celeste dal centro, in coordinate galattiche, con la mappa dell'idrogeno come sfondo.
 // Proiezione stereografica (come Stellarium): trascina per girarti, Ctrl + rotella o +/− per lo zoom.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
-import { ArrowLeft, Cloud, Crosshair, FastForward, Grid3x3, Home, Layers, MapPin, Minus, Navigation, Orbit, Pause, Play, Plus, Radio, RefreshCw, Rewind, Star, Target, Type, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Cloud, Compass, Crosshair, FastForward, Globe, Grid3x3, Layers, MapPin, Minus, Navigation, Orbit, Pause, Play, Plus, Radio, RefreshCw, Rewind, Star, Target, Type, type LucideIcon } from "lucide-react";
 import { rgb, RAD, type Grid, type MapProfile } from "./maps";
+import { SkyCard } from "./sky-card";
+import { eqToGal, galToEq, TG } from "@/lib/sky-coords";
+import type { SkyKind, SkyObj } from "@/lib/sky-defaults";
+type Kind = SkyKind;
 
 type Lang = "it" | "en";
-type Kind = "star" | "galaxy" | "nebula" | "radio";
-type Obj = { it: string; en: string; l: number; b: number; kind: Kind; mag?: number };
-
-// l, b in gradi (coordinate galattiche, approssimate al decimo di grado: bastano per orientarsi)
-const o = (it: string, en: string, l: number, b: number, kind: Kind, mag?: number): Obj => ({ it, en, l, b, kind, mag });
-const OBJECTS: Obj[] = [
-  o("Sirio", "Sirius", 227.23, -8.89, "star", -1.46), o("Canopo", "Canopus", 261.21, -25.29, "star", -0.74), o("Alfa Centauri", "Alpha Centauri", 315.73, -0.68, "star", -0.27),
-  o("Arturo", "Arcturus", 15.14, 69.11, "star", -0.05), o("Vega", "Vega", 67.45, 19.24, "star", 0.03), o("Capella", "Capella", 162.59, 4.57, "star", 0.08),
-  o("Rigel", "Rigel", 209.24, -25.09, "star", 0.13), o("Procione", "Procyon", 213.7, 13.02, "star", 0.34), o("Betelgeuse", "Betelgeuse", 199.79, -8.96, "star", 0.42),
-  o("Achernar", "Achernar", 290.84, -58.79, "star", 0.46), o("Altair", "Altair", 47.74, -8.91, "star", 0.76), o("Aldebaran", "Aldebaran", 181.03, -20.24, "star", 0.85),
-  o("Spica", "Spica", 316.11, 50.84, "star", 0.97), o("Antares", "Antares", 351.95, 15.06, "star", 1.06), o("Polluce", "Pollux", 192.18, 23.4, "star", 1.14),
-  o("Fomalhaut", "Fomalhaut", 20.52, -64.9, "star", 1.16), o("Deneb", "Deneb", 84.28, 1.99, "star", 1.25), o("Regolo", "Regulus", 226.43, 48.92, "star", 1.35),
-  o("Dubhe", "Dubhe", 142.89, 51.02, "star", 1.8), o("Polare", "Polaris", 123.28, 26.46, "star", 1.98),
-
-  o("Andromeda (M31)", "Andromeda (M31)", 121.17, -21.57, "galaxy"), o("Triangolo (M33)", "Triangulum (M33)", 133.61, -31.33, "galaxy"),
-  o("Grande Nube di Magellano", "Large Magellanic Cloud", 280.47, -32.89, "galaxy"), o("Piccola Nube di Magellano", "Small Magellanic Cloud", 302.81, -44.33, "galaxy"),
-  o("M81", "M81", 142.09, 40.9, "galaxy"), o("Vortice (M51)", "Whirlpool (M51)", 104.85, 68.56, "galaxy"), o("M87 (Vergine A)", "M87 (Virgo A)", 283.78, 74.49, "galaxy"),
-  o("Centaurus A", "Centaurus A", 309.52, 19.42, "galaxy"), o("Cygnus A", "Cygnus A", 76.19, 5.75, "galaxy"),
-
-  o("Nebulosa di Orione (M42)", "Orion Nebula (M42)", 209.01, -19.38, "nebula"), o("Pleiadi (M45)", "Pleiades (M45)", 166.57, -23.52, "nebula"),
-  o("Nebulosa Carena", "Carina Nebula", 287.6, -0.63, "nebula"), o("Laguna (M8)", "Lagoon (M8)", 5.9, -1.2, "nebula"), o("Nord America", "North America", 85.3, -0.5, "nebula"),
-  o("Velo", "Veil", 74, -8.5, "nebula"), o("M13", "M13", 59.0, 40.9, "nebula"), o("Omega Centauri", "Omega Centauri", 309.1, 14.97, "nebula"),
-
-  o("Sgr A* (centro galattico)", "Sgr A* (galactic centre)", 359.94, -0.05, "radio"), o("Cassiopea A", "Cassiopeia A", 111.74, -2.13, "radio"),
-  o("Nebulosa del Granchio", "Crab Nebula", 184.56, -5.78, "radio"), o("Cygnus X-1", "Cygnus X-1", 71.33, 3.07, "radio"), o("Resto di supernova Vela", "Vela supernova remnant", 263.55, -2.79, "radio"),
-];
-
 const TXT = {
   it: {
     hint: "Trascina per girarti, + e − o Ctrl + rotella per lo zoom. Attiva «Profili» per scegliere i punti osservati.",
-    back: "Torna alle mappe", hi: "Mappa dell'idrogeno", grid: "Griglia galattica", obs: "Profili cliccabili e spettro", names: "Nomi",
+    back: "Torna alle mappe", hi: "Mappa dell'idrogeno", grid: "Griglia galattica", gridAz: "Griglia az-el (cielo locale)", gridRa: "Griglia RA / Dec", obs: "Profili cliccabili e spettro", names: "Nomi",
     star: "Stelle", galaxy: "Galassie", nebula: "Nebulose e ammassi", radio: "Radiosorgenti",
     zoomIn: "Ingrandisci", zoomOut: "Riduci", centre: "Centro galattico", spec: "Spettro", selected: "Profilo scelto", fov: "campo", alt: "Cielo in 3D visto da dentro, in coordinate galattiche",
     plane: "piano galattico", ncp: "polo nord celeste", scp: "polo sud celeste", ngp: "polo nord galattico", sgp: "polo sud galattico", unit: "K km/s", none: "non osservato",
@@ -45,7 +22,7 @@ const TXT = {
   },
   en: {
     hint: "Drag to look around, + and − or Ctrl + wheel to zoom. Turn on «Profiles» to pick the observed points.",
-    back: "Back to the maps", hi: "Hydrogen map", grid: "Galactic grid", obs: "Clickable profiles and spectrum", names: "Names",
+    back: "Back to the maps", hi: "Hydrogen map", grid: "Galactic grid", gridAz: "Az-el grid (local sky)", gridRa: "RA / Dec grid", obs: "Clickable profiles and spectrum", names: "Names",
     star: "Stars", galaxy: "Galaxies", nebula: "Nebulae and clusters", radio: "Radio sources",
     zoomIn: "Zoom in", zoomOut: "Zoom out", centre: "Galactic centre", spec: "Spectrum", selected: "Selected profile", fov: "field", alt: "3D sky seen from inside, in galactic coordinates",
     plane: "galactic plane", ncp: "north celestial pole", scp: "south celestial pole", ngp: "north galactic pole", sgp: "south galactic pole", unit: "K km/s", none: "not observed",
@@ -65,7 +42,6 @@ type Place = { on: boolean; t: number; lat: number; lon: number };
 type Mat = number[][];
 
 // galattiche → equatoriali J2000 (trasposta della matrice standard equatoriali → galattiche)
-const TG = [[-0.0548755604, -0.8734370902, -0.4838350155], [0.4941094279, -0.44482963, 0.7469822445], [-0.867666149, -0.1980763734, 0.4559837762]];
 /** Matrice che porta un versore galattico nel sistema locale (nord, est, zenit) per un istante e un luogo. */
 function horizonMatrix(ms: number, latDeg: number, lonDeg: number): Mat {
   const d = ms / 86400000 + 2440587.5 - 2451545.0;
@@ -75,8 +51,9 @@ function horizonMatrix(ms: number, latDeg: number, lonDeg: number): Mat {
   const E = [0, 1, 2].map((i) => [0, 1, 2].map((j) => TG[j][i])); // eq = E · gal
   return H.map((row) => [0, 1, 2].map((j) => row[0] * E[0][j] + row[1] * E[1][j] + row[2] * E[2][j]));
 }
-// velocità del tempo: passi di 0,5 fino a ×8, poi di 8 in 8 fino a ×128 (e lo stesso all'indietro)
-const SPEEDS = (() => { const up = [...Array.from({ length: 16 }, (_, i) => (i + 1) / 2), ...Array.from({ length: 15 }, (_, i) => 16 + i * 8)]; return [...up.map((x) => -x).reverse(), 0, ...up]; })();
+// velocità del tempo: ×1 (tempo reale), poi passi sempre più grandi: 2 fino a ×8, 8 fino a ×32, 16 fino a ×256, 64 fino a ×512, 128 fino a ×1024, 512 fino a ×4096 (e lo stesso all'indietro, passando per ×0)
+const range = (from: number, to: number, step: number) => Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step);
+const SPEEDS = (() => { const up = [1, ...range(2, 8, 2), ...range(16, 32, 8), ...range(48, 256, 16), ...range(320, 512, 64), ...range(640, 1024, 128), ...range(1536, 4096, 512)]; return [...up.map((x) => -x).reverse(), 0, ...up]; })();
 const STORE = "argh-sky-place";
 const loadPlace = (): { lat: number; lon: number } => {
   try { const v = JSON.parse(localStorage.getItem(STORE) ?? ""); if (Number.isFinite(v.lat) && Number.isFinite(v.lon)) return v; } catch { /* nessun luogo salvato */ }
@@ -84,7 +61,7 @@ const loadPlace = (): { lat: number; lon: number } => {
 };
 const localInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 
-export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spectrum }: { grid: Grid; profiles: MapProfile[]; selected: MapProfile; onSelect: (k: string) => void; lang: Lang; onClose: () => void; spectrum?: ReactNode }) {
+export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spectrum, objects: OBJECTS }: { grid: Grid; profiles: MapProfile[]; selected: MapProfile; onSelect: (k: string) => void; lang: Lang; onClose: () => void; spectrum?: ReactNode; objects: SkyObj[] }) {
   const T = TXT[lang];
   const box = useRef<HTMLDivElement>(null), ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 900, h: 600 });
@@ -92,6 +69,8 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   const [views, setViews] = useState<{ gal: View; loc: View }>({ gal: { l: 0, b: 0, fov: 110 }, loc: { l: 180, b: 25, fov: 100 } });
   const [place, setPlace] = useState<Place>(() => ({ on: false, t: Date.now(), ...loadPlace() }));
   const [draft, setDraft] = useState(() => { const q = loadPlace(); return { lat: String(q.lat), lon: String(q.lon) }; });
+  const [obj, setObj] = useState<SkyObj | null>(null); // oggetto di riferimento aperto nella scheda
+  const [picked, setPicked] = useState(false); // true dopo aver scelto un profilo con un tocco
   const [panel, setPanel] = useState(false), [geoMsg, setGeoMsg] = useState("");
   const mode = place.on ? "loc" : "gal", view = views[mode];
   const setView = (f: View | ((v: View) => View)) => setViews((vs) => ({ ...vs, [mode]: typeof f === "function" ? f(vs[mode]) : f }));
@@ -107,12 +86,13 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
     if (!place.on || !clock.playing) return;
     const step = () => setPlace((q) => ({ ...q, t: anchor.current.sim + (Date.now() - anchor.current.real) * clock.speed }));
     step();
-    const id = setInterval(step, 1000);
+    const fast = Math.abs(clock.speed); // più il tempo corre, più spesso si aggiorna il cielo: il movimento resta fluido
+    const id = setInterval(step, fast > 8 ? 100 : fast > 2 ? 250 : 1000);
     return () => clearInterval(id);
   }, [place.on, clock.playing, clock.speed]);
   const speedText = `×${String(clock.speed).replace(".", lang === "it" ? "," : ".")}`;
   const [info, setInfo] = useState("");
-  const [on, setOn] = useState({ hi: true, grid: true, obs: false, names: true, star: true, galaxy: true, nebula: true, radio: true });
+  const [on, setOn] = useState({ hi: true, grid: true, gridAz: false, gridRa: false, obs: false, names: true, star: true, galaxy: true, nebula: true, radio: true });
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const pts = useRef(new Map<number, [number, number]>()), pinch = useRef<{ d: number; fov: number } | null>(null);
 
@@ -201,8 +181,10 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   const bg = useRef<{ key: string; rot: Mat | null; tex: Uint8ClampedArray | null; cv: HTMLCanvasElement | null; w: number; h: number }>({ key: "", rot: null, tex: null, cv: null, w: 0, h: 0 });
   useEffect(() => {
     const cv = ref.current, ctx = cv?.getContext("2d"); if (!cv || !ctx) return;
-    const dpr = window.devicePixelRatio || 1;
-    cv.width = width * dpr; cv.height = height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const dpr = Math.min(2, window.devicePixelRatio || 1); // oltre 2 su telefono la memoria non basta
+    const cw = Math.round(width * dpr), ch = Math.round(height * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } // riassegnare le dimensioni ad ogni disegno rialloca il canvas
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
 
     const q = width < 600 ? 4 : 3; // la mappa si calcola a bassa risoluzione e poi si ingrandisce (morbida): il trascinamento resta fluido
     const key = `${width}x${height}|${view.l}|${view.b}|${view.fov}|${on.hi}`;
@@ -232,7 +214,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
     const line = (pts: (readonly [number, number] | null)[]) => {
       ctx.beginPath(); let pen = false, prev: readonly [number, number] | null = null;
       for (const p of pts) {
-        if (!p || (prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > width)) { pen = false; prev = p; continue; }
+        if (!p || Math.abs(p[0]) > 6 * width || Math.abs(p[1]) > 6 * height || (prev && Math.hypot(p[0] - prev[0], p[1] - prev[1]) > width)) { pen = false; prev = p; continue; }
         if (pen) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]);
         pen = true; prev = p;
       }
@@ -252,6 +234,29 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
       const cl = fromFrame(view.l, view.b)[0];
       for (const [, l, b] of [[0, cl, 30], [0, cl, -30]] as const) { const p = project(l, b); if (inside(p)) label(`b ${b > 0 ? "+" : ""}${b}°`, p[0] + 3, p[1] - 4, "rgba(255,255,255,.65)"); }
       for (const [k, l, b] of POLES) { const p = project(l, b); if (inside(p)) { ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.beginPath(); ctx.moveTo(p[0] - 5, p[1]); ctx.lineTo(p[0] + 5, p[1]); ctx.moveTo(p[0], p[1] - 5); ctx.lineTo(p[0], p[1] + 5); ctx.stroke(); if (on.names) label(T[k], p[0] + 7, p[1] + 4, "rgba(255,255,255,.8)"); } }
+    }
+
+    if (on.gridRa) {
+      // coordinate equatoriali: meridiani di ascensione retta ogni 2 h, paralleli di declinazione ogni 30°
+      const tint = "rgba(130,200,255,", eq = galToEq(fromFrame(view.l, view.b)[0], fromFrame(view.l, view.b)[1]);
+      ctx.lineWidth = 1; ctx.font = "10px system-ui";
+      for (let ra = 0; ra < 360; ra += 30) { ctx.strokeStyle = `${tint}.28)`; line(Array.from({ length: 181 }, (_, i) => { const g = eqToGal(ra, -90 + i); return project(g[0], g[1]); })); const g = eqToGal(ra, 0), p = project(g[0], g[1]); if (inside(p)) label(`${ra / 15}h`, p[0] + 3, p[1] + 12, `${tint}.95)`); }
+      for (let dec = -60; dec <= 60; dec += 30) {
+        ctx.strokeStyle = `${tint}${dec === 0 ? ".6" : ".28"})`; ctx.setLineDash(dec === 0 ? [3, 5] : []);
+        line(Array.from({ length: 361 }, (_, i) => { const g = eqToGal(i, dec); return project(g[0], g[1]); })); ctx.setLineDash([]);
+        const g = eqToGal(eq[0], dec), p = project(g[0], g[1]); if (inside(p)) label(`${dec > 0 ? "+" : ""}${dec}°`, p[0] + 3, p[1] - 4, `${tint}.95)`);
+      }
+    }
+    if (on.gridAz && rot) {
+      // coordinate locali: azimut ogni 30°, altezza ogni 30° (l'orizzonte è già disegnato)
+      const tint = "rgba(255,196,120,", azc = wrap360(360 - view.l);
+      ctx.lineWidth = 1; ctx.font = "10px system-ui";
+      for (let az = 0; az < 360; az += 30) { ctx.strokeStyle = `${tint}.28)`; line(Array.from({ length: 181 }, (_, i) => projectF(wrap360(360 - az), -90 + i))); }
+      for (let alt = -60; alt <= 60; alt += 30) {
+        if (alt === 0) continue;
+        ctx.strokeStyle = `${tint}.28)`; line(Array.from({ length: 361 }, (_, i) => projectF(i, alt)));
+        const p = projectF(wrap360(360 - azc), alt); if (inside(p)) label(`${alt > 0 ? "+" : ""}${alt}°`, p[0] + 3, p[1] - 4, `${tint}.95)`);
+      }
     }
 
     if (on.obs) {
@@ -289,6 +294,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
       if (on.names) label(ob[lang], p[0] + 9, p[1] + 4, col);
     }
     ctx.globalAlpha = 1;
+    if (obj) { const q = project(obj.l, obj.b); if (inside(q)) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(q[0], q[1], 13, 0, 7); ctx.stroke(); } }
 
     if (rot) {
       // orizzonte, punti cardinali e zenit
@@ -305,7 +311,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
 
     // bussola: dove guarda il centro
     label(`${rot ? `az ${wrap360(360 - view.l).toFixed(0)}° · alt ${view.b.toFixed(0)}°` : `l ${view.l.toFixed(0)}° · b ${view.b.toFixed(0)}°`} · ${T.fov} ${view.fov.toFixed(0)}°`, 8, height - 78, "rgba(255,255,255,.8)");
-  }, [width, height, view, rot, on, selected, profiles, grid, lang, tex, place.on]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [width, height, view, rot, on, selected, profiles, grid, lang, tex, place.on, obj, OBJECTS]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const clamp = (v: View): View => ({ l: wrap360(v.l), b: Math.max(-90, Math.min(90, v.b)), fov: Math.max(FOV_MIN, Math.min(FOV_MAX, v.fov)) });
   const zoom = (f: number) => setView((v) => clamp({ ...v, fov: v.fov * f }));
@@ -320,7 +326,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
 
   const local = (e: RPointerEvent) => { const r = e.currentTarget.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top] as const; };
   const nearestObj = (l: number, b: number) => {
-    let best: Obj | null = null, bd = 3 * (view.fov / 110) + 1.5;
+    let best: SkyObj | null = null, bd = 3 * (view.fov / 110) + 1.5;
     for (const ob of OBJECTS) { if (!on[ob.kind]) continue; const d = Math.acos(Math.max(-1, Math.min(1, Math.sin(b * RAD) * Math.sin(ob.b * RAD) + Math.cos(b * RAD) * Math.cos(ob.b * RAD) * Math.cos((l - ob.l) * RAD)))) / RAD; if (d < bd) { bd = d; best = ob; } }
     return best;
   };
@@ -335,11 +341,20 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
     setInfo(`${rot ? `az ${wrap360(360 - fa).toFixed(1)}° · alt ${fb.toFixed(1)}° · ` : ""}l ${l.toFixed(1)}° · b ${b.toFixed(1)}° · ${s ? `${s[0].toFixed(0)} ${T.unit}` : T.none}${ob ? ` · ${ob[lang]}` : ""}`);
   };
   const pick = (px: number, py: number) => {
+    // prima gli oggetti di riferimento (entro ~22 px), poi i profili
+    let hit: SkyObj | null = null, hd = 22;
+    for (const ob of OBJECTS) {
+      if (!on[ob.kind]) continue;
+      const q = project(ob.l, ob.b); if (!q) continue;
+      const d = Math.hypot(q[0] - px, q[1] - py); if (d < hd) { hd = d; hit = ob; }
+    }
+    if (hit) { setObj(hit); return; }
+    setObj(null);
     if (!on.obs) return;
     const [l, b] = unproject(px, py);
     let best: MapProfile | null = null, bd = Infinity;
     for (const p of profiles) { const dd = Math.acos(Math.max(-1, Math.min(1, Math.sin(b * RAD) * Math.sin(p.b * RAD) + Math.cos(b * RAD) * Math.cos(p.b * RAD) * Math.cos((l - p.l) * RAD)))) / RAD; if (dd < bd) { bd = dd; best = p; } }
-    if (best && bd < 15) onSelect(best.key);
+    if (best && bd < 15) { onSelect(best.key); setPicked(true); }
   };
 
   const savePlace = (lat: number, lon: number) => { try { localStorage.setItem(STORE, JSON.stringify({ lat, lon })); } catch { /* facoltativo */ } };
@@ -360,7 +375,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   const asked = useRef(false);
   useEffect(() => { if (asked.current) return; asked.current = true; locate(); }); // eslint-disable-line react-hooks/exhaustive-deps
   const toggles: { k: keyof typeof on; icon: LucideIcon }[] = [
-    { k: "hi", icon: Layers }, { k: "grid", icon: Grid3x3 }, { k: "obs", icon: Target }, { k: "star", icon: Star },
+    { k: "hi", icon: Layers }, { k: "grid", icon: Grid3x3 }, { k: "gridAz", icon: Compass }, { k: "gridRa", icon: Globe }, { k: "obs", icon: Target }, { k: "star", icon: Star },
     { k: "galaxy", icon: Orbit }, { k: "nebula", icon: Cloud }, { k: "radio", icon: Radio }, { k: "names", icon: Type },
   ];
   return (
@@ -413,6 +428,12 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
           <button type="button" title={T.sync} aria-label={T.sync} onClick={sync}><RefreshCw size={16} /></button>
         </div>
       )}
+      {on.obs && picked && (
+        <button type="button" className="sky3d-fab" title={T.selected} aria-label={T.selected} onClick={() => setView((v) => { const [a, c] = toFrame(selected.l, selected.b); return { ...v, l: a, b: c }; })}>
+          <Crosshair size={17} aria-hidden /> {T.selected}
+        </button>
+      )}
+      {obj && <SkyCard obj={obj} lang={lang} onClose={() => setObj(null)} />}
       <nav className="sky3d-bar" aria-label={T.alt}>
         {toggles.map(({ k, icon: Icon }) => (
           <button key={k} type="button" aria-pressed={on[k]} className={on[k] ? "on" : ""} title={T[k]} aria-label={T[k]} onClick={() => setOn({ ...on, [k]: !on[k] })}>
@@ -421,8 +442,6 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
         ))}
         <button type="button" aria-pressed={place.on} aria-expanded={panel} className={place.on ? "on" : ""} title={T.place} aria-label={T.place} onClick={() => setPanel(!panel)}><MapPin size={19} /><span>{T.place}</span></button>
         <i />
-        <button type="button" title={place.on ? T.south : T.centre} aria-label={place.on ? T.south : T.centre} onClick={() => setView(place.on ? { l: 180, b: 25, fov: 100 } : { l: 0, b: 0, fov: 110 })}><Home size={19} /><span>{place.on ? T.south : T.centre}</span></button>
-        <button type="button" title={T.selected} aria-label={T.selected} onClick={() => setView((v) => { const [a, c] = toFrame(selected.l, selected.b); return { ...v, l: a, b: c }; })}><Crosshair size={19} /><span>{T.selected}</span></button>
         <button type="button" title={T.zoomIn} aria-label={T.zoomIn} onClick={() => zoom(1 / 1.35)}><Plus size={19} /></button>
         <button type="button" title={T.zoomOut} aria-label={T.zoomOut} onClick={() => zoom(1.35)}><Minus size={19} /></button>
       </nav>

@@ -348,3 +348,28 @@ model CourseCertificate {
   @@unique([userId, level])
   @@map("course_certificates")
 }
+
+/// Stelle, galassie, nebulose e radiosorgenti di riferimento mostrati nel cielo 3D della dashboard.
+model SkyObject {
+  id        Int      @id @default(autoincrement())
+  slug      String?  @unique // solo per gli oggetti predefiniti
+  kind      String // star | galaxy | nebula | radio
+  nameIt    String   @map("name_it")
+  nameEn    String   @map("name_en")
+  names     String[] // altre designazioni (catalogo, Bayer, Messier…)
+  ra        Float // ascensione retta J2000, gradi
+  dec       Float // declinazione J2000, gradi
+  mag       Float? // magnitudine apparente
+  absMag    Float?   @map("abs_mag") // magnitudine assoluta
+  distLy    Float?   @map("dist_ly") // distanza in anni luce
+  spec      String? // tipo spettrale o morfologico
+  radio     String   @default("none") // none | continuum | hi | both
+  fluxJy    Float?   @map("flux_jy") // densità di flusso a 1,4 GHz, in Jansky
+  descIt    String   @default("") @map("desc_it")
+  descEn    String   @default("") @map("desc_en")
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("sky_objects")
+}

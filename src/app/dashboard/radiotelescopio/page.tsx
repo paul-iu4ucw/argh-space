@@ -7,6 +7,7 @@ import { LiveCard } from "./live-card";
 import { hiData } from "@/lib/hi-data";
 import { liveSession, liveState } from "@/lib/hi-live";
 import { getContent } from "@/lib/i18n";
+import { skyObjects } from "@/lib/sky-objects";
 import { canSeeDashboard, isDashboardPublic } from "@/lib/dash-access";
 
 export const dynamic = "force-dynamic";
@@ -43,7 +44,7 @@ export default async function Radiotelescopio({ searchParams }: { searchParams: 
           {live && <LiveCard live={live} lang={lang} />}
         </header>
         <p className="dx-premise" role="note"><Info size={17} aria-hidden /><span><b>{L.dishT}</b> {L.dish}</span></p>
-        <HiMap lang={lang} data={data} live={live} open3d={open3d} />
+        <HiMap lang={lang} data={data} live={live} open3d={open3d} objects={await skyObjects()} />
       </div>
     </DashShell>
   );

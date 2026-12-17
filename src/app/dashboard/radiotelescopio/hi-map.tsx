@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { Maps, type LiveSpot } from "./maps";
 import type { LiveState } from "@/lib/hi-live";
+import type { SkyObj } from "@/lib/sky-defaults";
 type Lang = "it" | "en";
 
 type Profile = { key: string; session: string; provvisoria: boolean; ora: string; l: number; b: number; ra: number; dec: number; ok: boolean; t: (number | null)[]; fascio: number; integral: number; peak: number; vPeak: number; tsysMisurata: boolean };
@@ -138,7 +139,7 @@ function MultiSelect({ label, summary, all, options, on, onToggle, onAll }: { la
   );
 }
 
-export function HiMap({ lang, data, live, open3d }: { lang: Lang; data: HiData; live: LiveState | null; open3d?: boolean }) {
+export function HiMap({ lang, data, live, open3d, objects }: { lang: Lang; data: HiData; live: LiveState | null; open3d?: boolean; objects: SkyObj[] }) {
   const M = useMemo(() => model(data), [data]);
   const { V, ALL } = M;
   const T = TXT[lang], loc = lang === "it" ? "it-IT" : "en-GB";
@@ -196,7 +197,7 @@ export function HiMap({ lang, data, live, open3d }: { lang: Lang; data: HiData; 
         />
         </div>
       </details>
-      <Maps open3d={open3d} spectrum={<Spectrum M={M} p={selected} v={v} onV={setV} T={T} />} profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} onNote={setMapNote} live={spot} legend={spot || list.some((p) => p.provvisoria) ? T.live.legend : undefined} lang={lang} />
+      <Maps objects={objects} open3d={open3d} spectrum={<Spectrum M={M} p={selected} v={v} onV={setV} T={T} />} profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} onNote={setMapNote} live={spot} legend={spot || list.some((p) => p.provvisoria) ? T.live.legend : undefined} lang={lang} />
 
       <div className="him-side">
       <section>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { Globe, Maximize2, Minus, Plus, Scan } from "lucide-react";
 import { Sky3D } from "./sky3d";
+import type { SkyObj } from "@/lib/sky-defaults";
 
 export type MapProfile = { key: string; session?: string; provvisoria?: boolean; ora?: string; ra?: number; dec?: number; l: number; b: number; ok: boolean; fascio: number; integral: number; t: (number | null)[] };
 type Lang = "it" | "en";
@@ -332,7 +333,7 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   ctx.textAlign = align; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y);
 }
 
-export function Maps({ open3d: start3d, spectrum, profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { open3d?: boolean; spectrum?: ReactNode; profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
+export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { open3d?: boolean; objects: SkyObj[]; spectrum?: ReactNode; profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
   const T = TXT[lang];
   const [tab, setTab] = useState<Tab>("sky");
   const [open3d, setOpen3d] = useState(!!start3d);
@@ -489,7 +490,7 @@ export function Maps({ open3d: start3d, spectrum, profiles, V, selected, v, onSe
 
   return (
     <section className="maps">
-      {open3d && <Sky3D spectrum={spectrum} grid={sky} profiles={profiles} selected={selected} onSelect={onSelect} lang={lang} onClose={() => setOpen3d(false)} />}
+      {open3d && <Sky3D objects={objects} spectrum={spectrum} grid={sky} profiles={profiles} selected={selected} onSelect={onSelect} lang={lang} onClose={() => setOpen3d(false)} />}
       <div className="maps-top">
         <div className="sig-tabs" role="tablist">
           {(Object.keys(T.tabs) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{T.tabs[k]}</button>)}

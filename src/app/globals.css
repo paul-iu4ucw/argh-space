@@ -1423,3 +1423,20 @@ a.crs-topic:hover{border-color:var(--acc);transform:translateY(-2px)}
 .sky3d-time input{width:auto;padding:5px 8px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:#0c1018;color:#fff;font:inherit;font-size:.84rem;font-variant-numeric:tabular-nums;color-scheme:dark}
 .sky3d-time button{display:grid;place-items:center;width:36px;height:34px;border:1px solid rgba(255,255,255,.25);border-radius:8px;background:none;color:#fff;cursor:pointer}.sky3d-time button:hover:not(:disabled){background:rgba(255,255,255,.12)}.sky3d-time button:disabled{opacity:.35;cursor:default}
 .sky3d-time b{min-width:2.8em;text-align:center;font-size:.84rem;font-variant-numeric:tabular-nums}
+@media(max-width:700px){
+.sky3d-time{flex-wrap:nowrap;gap:3px;padding:4px 5px;width:calc(100vw - 12px)}
+.sky3d-time input{flex:1 1 0;min-width:0;padding:3px 4px;font-size:.7rem}.sky3d-time input::-webkit-calendar-picker-indicator{display:none}
+.sky3d-time button{flex:none;width:28px;height:28px;border-radius:6px}.sky3d-time button svg{width:15px;height:15px}
+.sky3d-time b{flex:none;min-width:2.6em;font-size:.72rem}
+}
+.sky3d-fab{position:fixed;right:10px;bottom:calc(128px + env(safe-area-inset-bottom));display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:6px 12px;border:1px solid var(--acc);border-radius:999px;background:rgba(5,7,13,.9);color:#fff;font:inherit;font-size:.82rem;cursor:pointer}.sky3d-fab:hover{background:var(--acc);color:#000}
+.sky-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 16px;margin:10px 0}.sky-grid .sky-wide{grid-column:1/-1}.sky-grid textarea,.sky-grid input:not([type=checkbox]),.sky-grid select{width:100%}
+.sky3d-card{position:absolute;left:10px;top:62px;width:min(370px,calc(100vw - 20px));max-height:calc(100dvh - 230px);overflow:auto;padding:12px 14px;border:1px solid rgba(255,255,255,.3);border-radius:12px;background:rgba(5,7,13,.94);font-size:.84rem;line-height:1.45}
+.sky3d-card header{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}.sky3d-card h3{margin:0;font-size:1.1rem}.sky3d-card header small{color:var(--acc);text-transform:uppercase;letter-spacing:.06em;font-size:.68rem}
+.sky3d-card header button{flex:none;display:grid;place-items:center;width:30px;height:30px;border:1px solid rgba(255,255,255,.3);border-radius:50%;background:none;color:#fff;cursor:pointer}
+.sky3d-card p{margin:8px 0 0}.sky3d-card .sc-names{color:rgba(255,255,255,.65);font-size:.78rem}
+.sky3d-card dl{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;margin:10px 0 0}.sky3d-card dt{color:rgba(255,255,255,.6)}.sky3d-card dd{margin:0;font-variant-numeric:tabular-nums}.sky3d-card dd small{color:rgba(255,255,255,.6)}
+.sky3d-card .sc-radio{display:block;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,.08)}.sky3d-card .sc-radio.none{color:rgba(255,255,255,.7)}.sky3d-card .sc-radio.continuum,.sky3d-card .sc-radio.hi,.sky3d-card .sc-radio.both{background:rgba(95,227,255,.16)}
+.sky3d-card details{margin-top:10px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px}.sky3d-card summary{cursor:pointer;color:var(--acc)}.sky3d-card details p{color:rgba(255,255,255,.85)}
+.sky3d-card .sc-foot{color:rgba(255,255,255,.5);font-size:.72rem}
+@media(max-width:700px){.sky3d-card{top:auto;bottom:calc(128px + env(safe-area-inset-bottom));left:6px;right:6px;width:auto;max-height:46dvh}}
