@@ -1,7 +1,8 @@
 "use client";
 // Le quattro mappe di arghhi/mappe.py, interattive: stesse griglie, pesi, limiti e oggetti di riferimento.
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from "react";
-import { Maximize2, Minus, Plus, Scan } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { Globe, Maximize2, Minus, Plus, Scan } from "lucide-react";
+import { Sky3D } from "./sky3d";
 
 export type MapProfile = { key: string; session?: string; provvisoria?: boolean; ora?: string; ra?: number; dec?: number; l: number; b: number; ok: boolean; fascio: number; integral: number; t: (number | null)[] };
 type Lang = "it" | "en";
@@ -13,7 +14,7 @@ const GREY = "#3a3f4b";
 
 // scala «inferno», come nelle immagini del software
 const STOPS = [[0, 0, 4], [31, 12, 72], [85, 15, 109], [136, 34, 106], [186, 54, 85], [227, 89, 51], [249, 140, 10], [249, 201, 50], [252, 255, 164]];
-const rgb = (f: number) => {
+export const rgb = (f: number) => {
   const x = Math.max(0, Math.min(1, f)) * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), k = x - i;
   return STOPS[i].map((c, j) => Math.round(c + (STOPS[i + 1][j] - c) * k));
 };
@@ -65,7 +66,7 @@ function trackOf(run: MapProfile[]): [number, number][] {
 }
 
 // ───────── griglie ─────────
-type Grid = { nx: number; ny: number; x0: number; y0: number; dx: number; dy: number; v: Float32Array; max: number; missing?: Uint8Array };
+export type Grid = { nx: number; ny: number; x0: number; y0: number; dx: number; dy: number; v: Float32Array; max: number; missing?: Uint8Array };
 const finish = (g: Omit<Grid, "max">): Grid => {
   let max = 0;
   for (const x of g.v) if (x > max) max = x;
@@ -331,9 +332,10 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   ctx.textAlign = align; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y);
 }
 
-export function Maps({ profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
+export function Maps({ open3d: start3d, spectrum, profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { open3d?: boolean; spectrum?: ReactNode; profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
   const T = TXT[lang];
   const [tab, setTab] = useState<Tab>("sky");
+  const [open3d, setOpen3d] = useState(!!start3d);
   const ok = useMemo(() => profiles.filter((p) => p.ok), [profiles]);
   const sky = useMemo(() => skyGrid(ok), [ok]);
   const lv = useMemo(() => lvGrid(ok, V), [ok, V]);
@@ -380,8 +382,18 @@ export function Maps({ profiles, V, selected, v, onSelect, onNote, live, legend,
       ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.arc(x(here[0]), p.Y(here[1]), rr, 0, 7); ctx.stroke(); ctx.setLineDash([]);
       ctx.beginPath(); ctx.arc(x(here[0]), p.Y(here[1]), 4, 0, 7); ctx.fillStyle = GREEN; ctx.fill(); ctx.strokeStyle = "#000"; ctx.lineWidth = 1; ctx.stroke();
     }
-    const r = Math.abs(p.Y(selected.fascio / 2) - p.Y(0));
-    ctx.strokeStyle = "#29e6ff"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.arc(x(selected.l), p.Y(selected.b), r, 0, 7); ctx.stroke(); ctx.setLineDash([]);
+    // Impronta del fascio: cerchio sulla sfera (raggio = metà fascio) proiettato come la mappa, quindi si allarga in longitudine verso i poli.
+    const rho = (selected.fascio / 2) * RAD, b0 = selected.b * RAD;
+    ctx.strokeStyle = "#29e6ff"; ctx.lineWidth = 1.5; ctx.setLineDash([4, 4]); ctx.beginPath();
+    for (let i = 0; i <= 120; i++) {
+      const th = (i / 120) * 2 * Math.PI;
+      const sb = Math.max(-1, Math.min(1, Math.sin(b0) * Math.cos(rho) + Math.cos(b0) * Math.sin(rho) * Math.cos(th)));
+      const bb = Math.asin(sb);
+      const dl = Math.atan2(Math.sin(th) * Math.sin(rho) * Math.cos(b0), Math.cos(rho) - Math.sin(b0) * sb) / RAD;
+      const X = p.X(-wrap(selected.l) - dl), Y = p.Y(bb / RAD);
+      if (i) ctx.lineTo(X, Y); else ctx.moveTo(X, Y);
+    }
+    ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = "#29e6ff"; ctx.beginPath(); ctx.arc(x(selected.l), p.Y(selected.b), 5, 0, 7); ctx.fill();
   };
 
@@ -477,8 +489,12 @@ export function Maps({ profiles, V, selected, v, onSelect, onNote, live, legend,
 
   return (
     <section className="maps">
-      <div className="sig-tabs" role="tablist">
-        {(Object.keys(T.tabs) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{T.tabs[k]}</button>)}
+      {open3d && <Sky3D spectrum={spectrum} grid={sky} profiles={profiles} selected={selected} onSelect={onSelect} lang={lang} onClose={() => setOpen3d(false)} />}
+      <div className="maps-top">
+        <div className="sig-tabs" role="tablist">
+          {(Object.keys(T.tabs) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{T.tabs[k]}</button>)}
+        </div>
+        <button type="button" className="btn small" onClick={() => setOpen3d(true)}><Globe size={14} aria-hidden /> {lang === "it" ? "Cielo 3D" : "3D sky"}</button>
       </div>
       <p>{T.help[tab]}</p>
       {tab === "sky" && <MapCanvas key="sky" {...common} narrow={0.9} grid={sky} home={wholeSky} equal ratio={0.5} label={T.tabs.sky} presets={[{ label: T.all, win: wholeSky }]}

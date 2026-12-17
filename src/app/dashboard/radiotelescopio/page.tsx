@@ -24,10 +24,11 @@ const T = {
   en: { title: "Radio telescope (1 m)", intro: "The first recordings of the Milky Way in the 21 cm hydrogen line, as a drift scan: the dish stays still and the sky passes in front of it.", dishT: "Instrument used.", dish: "These results were obtained with a 1 metre offset dish, not with the 2.4 m dish planned for the project. The beam is about 15°: structures smaller than that blend together." },
 } as const;
 
-export default async function Radiotelescopio() {
+export default async function Radiotelescopio({ searchParams }: { searchParams: Promise<{ cielo3d?: string }> }) {
   // stessa regola di accesso del resto della dashboard
   if (!(await canSeeDashboard())) redirect("/dashboard/interferenze"); // lì c'è la pagina «in costruzione»
   const { lang } = await getContent(), L = T[lang];
+  const open3d = (await searchParams).cielo3d === "1"; // il pulsante della home apre subito il cielo 3D
   const [data, live] = await Promise.all([hiData(), liveState()]);
   // i profili provvisori si aggiungono solo con il puntamento già stimato, e non se la sessione è già stata validata
   if (live?.fase === "registrazione" && live.puntamento && !data.sessioni.some((x) => x.id === live.sessione)) {
@@ -42,7 +43,7 @@ export default async function Radiotelescopio() {
           {live && <LiveCard live={live} lang={lang} />}
         </header>
         <p className="dx-premise" role="note"><Info size={17} aria-hidden /><span><b>{L.dishT}</b> {L.dish}</span></p>
-        <HiMap lang={lang} data={data} live={live} />
+        <HiMap lang={lang} data={data} live={live} open3d={open3d} />
       </div>
     </DashShell>
   );

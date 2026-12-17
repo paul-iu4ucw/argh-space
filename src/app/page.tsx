@@ -73,7 +73,7 @@ export default async function Home() {
               <p className="lead">{site.description}</p>
               <div className="cta">
                 <a href={wikiUrl} className="btn">{c.ui.ctaWiki}</a>
-                <a href="#progetto" className="btn ghost">{c.ui.ctaProject}</a>
+                <a href="/dashboard/radiotelescopio?cielo3d=1" className="btn ghost">{lang === "en" ? "3D sky" : "Cielo 3D"}</a>
               </div>
             </div>
             <HiChart labels={c.chart} />

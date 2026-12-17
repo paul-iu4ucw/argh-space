@@ -138,7 +138,7 @@ function MultiSelect({ label, summary, all, options, on, onToggle, onAll }: { la
   );
 }
 
-export function HiMap({ lang, data, live }: { lang: Lang; data: HiData; live: LiveState | null }) {
+export function HiMap({ lang, data, live, open3d }: { lang: Lang; data: HiData; live: LiveState | null; open3d?: boolean }) {
   const M = useMemo(() => model(data), [data]);
   const { V, ALL } = M;
   const T = TXT[lang], loc = lang === "it" ? "it-IT" : "en-GB";
@@ -196,7 +196,7 @@ export function HiMap({ lang, data, live }: { lang: Lang; data: HiData; live: Li
         />
         </div>
       </details>
-      <Maps profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} onNote={setMapNote} live={spot} legend={spot || list.some((p) => p.provvisoria) ? T.live.legend : undefined} lang={lang} />
+      <Maps open3d={open3d} spectrum={<Spectrum M={M} p={selected} v={v} onV={setV} T={T} />} profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} onNote={setMapNote} live={spot} legend={spot || list.some((p) => p.provvisoria) ? T.live.legend : undefined} lang={lang} />
 
       <div className="him-side">
       <section>
