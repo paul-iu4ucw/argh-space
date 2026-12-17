@@ -2,8 +2,11 @@
 // Le quattro mappe di arghhi/mappe.py, interattive: stesse griglie, pesi, limiti e oggetti di riferimento.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { Globe, Maximize2, Minus, Plus, Scan } from "lucide-react";
-import { Sky3D } from "./sky3d";
+import dynamic from "next/dynamic";
+// il cielo 3D (codice pesante) si scarica solo quando si apre: la dashboard resta leggera sui telefoni
+const Sky3D = dynamic(() => import("./sky3d").then((m) => m.Sky3D), { ssr: false });
 import type { SkyObj } from "@/lib/sky-defaults";
+import { SkyBoundary } from "./sky-boundary";
 
 export type MapProfile = { key: string; session?: string; provvisoria?: boolean; ora?: string; ra?: number; dec?: number; l: number; b: number; ok: boolean; fascio: number; integral: number; t: (number | null)[] };
 type Lang = "it" | "en";
@@ -490,12 +493,12 @@ export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected
 
   return (
     <section className="maps">
-      {open3d && <Sky3D objects={objects} spectrum={spectrum} grid={sky} profiles={profiles} selected={selected} onSelect={onSelect} lang={lang} onClose={() => setOpen3d(false)} />}
+      {open3d && <SkyBoundary lang={lang} onClose={() => setOpen3d(false)}><Sky3D objects={objects} spectrum={spectrum} grid={sky} profiles={profiles} selected={selected} onSelect={onSelect} lang={lang} onClose={() => setOpen3d(false)} /></SkyBoundary>}
       <div className="maps-top">
         <div className="sig-tabs" role="tablist">
           {(Object.keys(T.tabs) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{T.tabs[k]}</button>)}
         </div>
-        <button type="button" className="btn small" onClick={() => setOpen3d(true)}><Globe size={14} aria-hidden /> {lang === "it" ? "Cielo 3D" : "3D sky"}</button>
+        <button type="button" className="btn small" onClick={() => setOpen3d(true)}><Globe size={14} aria-hidden /> {lang === "it" ? "Esplora il cielo in 3D" : "Explore the 3D sky"}</button>
       </div>
       <p>{T.help[tab]}</p>
       {tab === "sky" && <MapCanvas key="sky" {...common} narrow={0.9} grid={sky} home={wholeSky} equal ratio={0.5} label={T.tabs.sky} presets={[{ label: T.all, win: wholeSky }]}

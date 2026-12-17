@@ -17,7 +17,7 @@ const TXT = {
     back: "Torna alle mappe", hi: "Mappa dell'idrogeno", grid: "Griglia galattica", gridAz: "Griglia az-el (cielo locale)", gridRa: "Griglia RA / Dec", obs: "Profili cliccabili e spettro", names: "Nomi",
     star: "Stelle", galaxy: "Galassie", nebula: "Nebulose e ammassi", radio: "Radiosorgenti", region: "Regioni HI", solar: "Sole e Luna",
     zoomIn: "Ingrandisci", zoomOut: "Riduci", centre: "Centro galattico", spec: "Spettro", selected: "Profilo scelto", fov: "campo", alt: "Cielo in 3D visto da dentro, in coordinate galattiche",
-    plane: "piano galattico", ncp: "polo nord celeste", scp: "polo sud celeste", ngp: "polo nord galattico", sgp: "polo sud galattico", unit: "K km/s", none: "non osservato",
+    inApp: "Stai usando il browser di Instagram: se il cielo 3D si blocca, apri la pagina in Safari o Chrome (menu ⋯ › Apri nel browser).", plane: "piano galattico", ncp: "polo nord celeste", scp: "polo sud celeste", ngp: "polo nord galattico", sgp: "polo sud galattico", unit: "K km/s", none: "non osservato",
     place: "Luogo e ora", local: "Cielo locale con orizzonte", when: "Data e ora (si può modificare)", play: "Avvia il tempo", pause: "Ferma il tempo", faster: "Più veloce", slower: "Più lento", sync: "Sincronizza con l'ora attuale", lat: "Latitudine (° N)", lon: "Longitudine (° E)", geo: "Usa la mia posizione", geoWait: "Richiesta della posizione…",
     geoNo: "Posizione non disponibile o negata: inserisci le coordinate a mano.", south: "Verso sud", zenith: "zenit", card: ["N", "E", "S", "O"], approx: "Posizioni approssimate (precisione circa mezzo grado).",
   },
@@ -26,7 +26,7 @@ const TXT = {
     back: "Back to the maps", hi: "Hydrogen map", grid: "Galactic grid", gridAz: "Az-el grid (local sky)", gridRa: "RA / Dec grid", obs: "Clickable profiles and spectrum", names: "Names",
     star: "Stars", galaxy: "Galaxies", nebula: "Nebulae and clusters", radio: "Radio sources", region: "HI regions", solar: "Sun and Moon",
     zoomIn: "Zoom in", zoomOut: "Zoom out", centre: "Galactic centre", spec: "Spectrum", selected: "Selected profile", fov: "field", alt: "3D sky seen from inside, in galactic coordinates",
-    plane: "galactic plane", ncp: "north celestial pole", scp: "south celestial pole", ngp: "north galactic pole", sgp: "south galactic pole", unit: "K km/s", none: "not observed",
+    inApp: "You are using the Instagram browser: if the 3D sky freezes, open the page in Safari or Chrome (menu ⋯ › Open in browser).", plane: "galactic plane", ncp: "north celestial pole", scp: "south celestial pole", ngp: "north galactic pole", sgp: "south galactic pole", unit: "K km/s", none: "not observed",
     place: "Place and time", local: "Local sky with horizon", when: "Date and time (editable)", play: "Start time", pause: "Stop time", faster: "Faster", slower: "Slower", sync: "Sync with the current time", lat: "Latitude (° N)", lon: "Longitude (° E)", geo: "Use my location", geoWait: "Asking for your location…",
     geoNo: "Location unavailable or denied: enter the coordinates by hand.", south: "Look south", zenith: "zenith", card: ["N", "E", "S", "W"], approx: "Approximate positions (about half a degree).",
   },
@@ -75,6 +75,8 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   const [objId, setObjId] = useState<string | null>(null); // oggetto aperto nella scheda (per id: Sole e Luna si spostano col tempo)
   const obj = OBJECTS.find((x) => x.id === objId) ?? null;
   const setObj = (o: SkyObj | null) => setObjId(o?.id ?? null);
+  const [inApp, setInApp] = useState(false); // browser interno di Instagram/Facebook: più fragile
+  useEffect(() => { try { if (/Instagram|FBAN|FBAV|FB_IAB/i.test(navigator.userAgent) && !sessionStorage.getItem("argh-sky-ig")) setInApp(true); } catch { /* facoltativo */ } }, []);
   const [picked, setPicked] = useState(false); // true dopo aver scelto un profilo con un tocco
   const [panel, setPanel] = useState(false), [geoMsg, setGeoMsg] = useState("");
   const mode = place.on ? "loc" : "gal", view = views[mode];
@@ -89,16 +91,18 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   const sync = () => { const t = Date.now(); reanchor(t); setPlace((q) => ({ ...q, t })); setClock({ speed: 1, playing: true }); };
   useEffect(() => {
     if (!place.on || !clock.playing) return;
-    const step = () => setPlace((q) => ({ ...q, t: anchor.current.sim + (Date.now() - anchor.current.real) * clock.speed }));
+    const step = () => { if (!document.hidden) setPlace((q) => ({ ...q, t: anchor.current.sim + (Date.now() - anchor.current.real) * clock.speed })); };
     step();
     const fast = Math.abs(clock.speed); // più il tempo corre, più spesso si aggiorna il cielo: il movimento resta fluido
-    const id = setInterval(step, fast > 8 ? 100 : fast > 2 ? 250 : 1000);
+    const small = typeof window !== "undefined" && window.innerWidth < 700; // sui telefoni si aggiorna meno spesso: meno calore e memoria
+    const id = setInterval(step, fast > 8 ? (small ? 250 : 100) : fast > 2 ? 250 : 1000);
     return () => clearInterval(id);
   }, [place.on, clock.playing, clock.speed]);
   const speedText = `×${String(clock.speed).replace(".", lang === "it" ? "," : ".")}`;
   const [info, setInfo] = useState("");
   const [on, setOn] = useState({ hi: true, grid: true, gridAz: false, gridRa: false, obs: false, names: true, star: true, galaxy: true, nebula: true, radio: true, region: true, solar: true });
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
+  const gesture = useRef(false), [settle, setSettle] = useState(0); // gesto in corso: la mappa si ricalcola più grossolana, poi un ridisegno completo
   const pts = useRef(new Map<number, [number, number]>()), pinch = useRef<{ d: number; fov: number } | null>(null);
 
   useEffect(() => {
@@ -183,7 +187,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   }, [grid]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // sfondo + mappa: costoso, quindi si rifà solo se cambiano vista, istante, dimensioni o la mappa (non per un semplice passaggio del mouse)
-  const bg = useRef<{ key: string; rot: Mat | null; tex: Uint8ClampedArray | null; cv: HTMLCanvasElement | null; w: number; h: number }>({ key: "", rot: null, tex: null, cv: null, w: 0, h: 0 });
+  const bg = useRef<{ key: string; rot: Mat | null; tex: Uint8ClampedArray | null; cv: HTMLCanvasElement | null; img: ImageData | null; w: number; h: number }>({ key: "", rot: null, tex: null, cv: null, img: null, w: 0, h: 0 });
   useEffect(() => {
     const cv = ref.current, ctx = cv?.getContext("2d"); if (!cv || !ctx) return;
     const dpr = Math.min(2, window.devicePixelRatio || 1); // oltre 2 su telefono la memoria non basta
@@ -191,13 +195,16 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
     if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } // riassegnare le dimensioni ad ogni disegno rialloca il canvas
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
 
-    const q = width < 600 ? 4 : 3; // la mappa si calcola a bassa risoluzione e poi si ingrandisce (morbida): il trascinamento resta fluido
+    const q = (width < 600 ? 4 : 3) + (gesture.current ? 2 : 0); // la mappa si calcola a bassa risoluzione e poi si ingrandisce (morbida): il trascinamento resta fluido
     const key = `${width}x${height}|${view.l}|${view.b}|${view.fov}|${on.hi}`;
     const c = bg.current;
     if (c.key !== key || c.rot !== rot || c.tex !== tex || !c.cv) {
       const sw = Math.ceil(width / q), sh = Math.ceil(height / q);
-      const bf = c.cv ?? document.createElement("canvas"); bf.width = sw; bf.height = sh;
-      const bctx = bf.getContext("2d")!, img = bctx.createImageData(sw, sh), px = img.data;
+      const bf = c.cv ?? document.createElement("canvas");
+      let img = c.img;
+      // il canvas e l'immagine di lavoro si riusano: riassegnare width/height ad ogni disegno rialloca la memoria (su iOS Safari e nei browser interni dei social porta a crash)
+      if (bf.width !== sw || bf.height !== sh || !img) { bf.width = sw; bf.height = sh; img = bf.getContext("2d")!.createImageData(sw, sh); }
+      const bctx = bf.getContext("2d")!, px = img.data;
       for (let y = 0; y < sh; y++) for (let x = 0; x < sw; x++) {
         const [fa, fb] = unprojectF(x * q + q / 2, y * q + q / 2), [l, b] = rot ? fromFrame(fa, fb) : [fa, fb], o4 = (y * sw + x) * 4;
         const glow = Math.max(0, 1 - Math.abs(b) / 25); // chiarore tenue lungo il piano
@@ -210,7 +217,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
         px[o4] = r; px[o4 + 1] = g; px[o4 + 2] = bl; px[o4 + 3] = 255;
       }
       bctx.putImageData(img, 0, 0);
-      bg.current = { key, rot, tex, cv: bf, w: sw * q, h: sh * q };
+      bg.current = { key, rot, tex, cv: bf, img, w: sw * q, h: sh * q };
     }
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "medium";
     ctx.drawImage(bg.current.cv!, 0, 0, bg.current.w, bg.current.h);
@@ -322,9 +329,18 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
 
     // bussola: dove guarda il centro
     label(`${rot ? `az ${wrap360(360 - view.l).toFixed(0)}° · alt ${view.b.toFixed(0)}°` : `l ${view.l.toFixed(0)}° · b ${view.b.toFixed(0)}°`} · ${T.fov} ${view.fov.toFixed(0)}°`, 8, height - 78, "rgba(255,255,255,.8)");
-  }, [width, height, view, rot, on, selected, profiles, grid, lang, tex, place.on, obj, OBJECTS]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [width, height, view, rot, on, selected, profiles, grid, lang, tex, place.on, obj, OBJECTS, settle]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const clamp = (v: View): View => ({ l: wrap360(v.l), b: Math.max(-90, Math.min(90, v.b)), fov: Math.max(FOV_MIN, Math.min(FOV_MAX, v.fov)) });
+  const fin = (x: number, d: number) => (Number.isFinite(x) ? x : d); // un valore non numerico non deve mai arrivare al disegno
+  const clamp = (v: View): View => ({ l: wrap360(fin(v.l, 0)), b: Math.max(-90, Math.min(90, fin(v.b, 0))), fov: Math.max(FOV_MIN, Math.min(FOV_MAX, fin(v.fov, 110))) });
+  // i gesti (trascinamento, pizzico) arrivano più volte per fotogramma: si applica solo l'ultimo valore, una volta per fotogramma
+  const nextView = useRef<View | null>(null), frame = useRef(0);
+  const queueView = (v: View) => {
+    nextView.current = v;
+    if (frame.current) return;
+    frame.current = requestAnimationFrame(() => { frame.current = 0; const n = nextView.current; nextView.current = null; if (n) setView(n); });
+  };
+  useEffect(() => () => { if (frame.current) cancelAnimationFrame(frame.current); }, []);
   const zoom = (f: number) => setView((v) => clamp({ ...v, fov: v.fov * f }));
   const wheel = useRef(zoom);
   useEffect(() => { wheel.current = zoom; });
@@ -346,7 +362,8 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
     if (d) {
       const deg = 1 / geom.k / RAD; // gradi per pixel al centro della vista
       if (Math.abs(px - d.x) + Math.abs(py - d.y) > 4) d.moved = true;
-      if (d.moved) setView(clamp({ ...d.view, l: d.view.l + (px - d.x) * deg, b: d.view.b + (py - d.y) * deg }));
+      if (d.moved) { gesture.current = true; queueView(clamp({ ...d.view, l: d.view.l + (px - d.x) * deg, b: d.view.b + (py - d.y) * deg })); }
+      if (e.pointerType === "touch") return; // col dito la riga di lettura non serve e costerebbe un ridisegno
     }
     const [fa, fb] = unprojectF(px, py), [l, b] = fromFrame(fa, fb), s = value(l, b), ob = nearestObj(l, b);
     setInfo(`${rot ? `az ${wrap360(360 - fa).toFixed(1)}° · alt ${fb.toFixed(1)}° · ` : ""}l ${l.toFixed(1)}° · b ${b.toFixed(1)}° · ${s ? `${s[0].toFixed(0)} ${T.unit}` : T.none}${ob ? ` · ${ob[lang]}` : ""}`);
@@ -400,11 +417,11 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
         }}
         onPointerMove={(e) => {
           if (pts.current.has(e.pointerId)) pts.current.set(e.pointerId, [...local(e)]);
-          if (pinch.current && pts.current.size >= 2) { const [a, b] = [...pts.current.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); setView((v) => clamp({ ...v, fov: pinch.current!.fov * (pinch.current!.d / (d || 1)) })); return; }
+          if (pinch.current && pts.current.size >= 2) { const [a, b] = [...pts.current.values()]; const d = Math.hypot(a[0] - b[0], a[1] - b[1]), base = pinch.current.fov, d0 = pinch.current.d; gesture.current = true; queueView(clamp({ ...view, fov: base * (d0 / (d || 1)) })); return; }
           move(e);
         }}
-        onPointerUp={(e) => { pts.current.delete(e.pointerId); if (pinch.current) { if (pts.current.size < 2) pinch.current = null; drag.current = null; return; } const d = drag.current; drag.current = null; if (d && !d.moved) pick(...local(e)); }}
-        onPointerCancel={(e) => { pts.current.delete(e.pointerId); pinch.current = null; drag.current = null; }} />
+        onPointerUp={(e) => { pts.current.delete(e.pointerId); if (pinch.current) { if (pts.current.size < 2) { pinch.current = null; gesture.current = false; setSettle((n) => n + 1); } drag.current = null; return; } const d = drag.current; drag.current = null; if (gesture.current) { gesture.current = false; setSettle((n) => n + 1); } if (d && !d.moved) pick(...local(e)); }}
+        onPointerCancel={(e) => { pts.current.delete(e.pointerId); pinch.current = null; drag.current = null; if (gesture.current) { gesture.current = false; setSettle((n) => n + 1); } }} />
       <div className="sky3d-top">
         <button type="button" className="sky3d-back" onClick={onClose} title={T.back} aria-label={T.back}><ArrowLeft size={20} /></button>
         <p aria-live="polite">{info || T.hint}</p>
@@ -443,6 +460,9 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
         <button type="button" className="sky3d-fab" title={T.selected} aria-label={T.selected} onClick={() => setView((v) => { const [a, c] = toFrame(selected.l, selected.b); return { ...v, l: a, b: c }; })}>
           <Crosshair size={17} aria-hidden /> {T.selected}
         </button>
+      )}
+      {inApp && (
+        <p className="sky3d-note" role="note">{T.inApp} <button type="button" aria-label="OK" onClick={() => { setInApp(false); try { sessionStorage.setItem("argh-sky-ig", "1"); } catch { /* facoltativo */ } }}>OK</button></p>
       )}
       {obj && <SkyCard obj={obj} lang={lang} onClose={() => setObj(null)} />}
       <nav className="sky3d-bar" aria-label={T.alt}>

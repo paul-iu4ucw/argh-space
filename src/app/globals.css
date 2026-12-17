@@ -1441,3 +1441,14 @@ a.crs-topic:hover{border-color:var(--acc);transform:translateY(-2px)}
 .sky3d-card .sc-foot{color:rgba(255,255,255,.5);font-size:.72rem}
 @media(max-width:700px){.sky3d-card{top:auto;bottom:calc(128px + env(safe-area-inset-bottom));left:6px;right:6px;width:auto;max-height:46dvh}}
 .sky3d-card .sc-dish{display:flex;align-items:center;gap:6px;margin-top:10px}.sky3d-card .sc-dish input{width:5.5em;padding:4px 6px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:#0c1018;color:#fff;font:inherit}.sky3d-card .sc-dishres{color:#9ff3b8}
+.sky3d-note{position:absolute;left:50%;top:56px;transform:translateX(-50%);z-index:2;margin:0;display:flex;gap:8px;align-items:center;width:min(520px,calc(100vw - 20px));padding:8px 10px;border:1px solid #ffb347;border-radius:10px;background:rgba(5,7,13,.95);font-size:.8rem;line-height:1.35}.sky3d-note button{flex:none;padding:4px 10px;border:1px solid rgba(255,255,255,.4);border-radius:6px;background:none;color:#fff;font:inherit;cursor:pointer}
+/* telefono: il pulsante Cielo 3D diventa un invito a tutta larghezza sopra i tab, che restano in griglia 2×2 e non si spostano */
+@media(max-width:700px){
+.maps-top{flex-direction:column;align-items:stretch;gap:8px;border-bottom:0;margin-bottom:10px}
+.maps-top>.btn{order:-1;width:100%;justify-content:center;min-height:46px;margin:0;font-size:.95rem}
+.maps-top .sig-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0;margin:0;border-bottom:1px solid var(--line)}
+.maps-top .sig-tabs button{flex:none;padding:10px 4px;font-size:.8rem;border-bottom:2px solid transparent}
+.maps-top .sig-tabs button[aria-selected="true"]{border-bottom-color:var(--acc)}
+}
+.sky3d-full{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sky3d-card,.sky3d-place{touch-action:pan-y}
+.sky3d-err{display:grid;place-content:center;gap:6px;padding:20px;text-align:center}.sky3d-err code{display:block;max-width:90vw;overflow-wrap:anywhere;color:#ffb347}
