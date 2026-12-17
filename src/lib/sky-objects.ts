@@ -9,8 +9,8 @@ export const rowToSky = (r: Row): SkyObj => {
   const [l, b] = eqToGal(r.ra, r.dec);
   return {
     id: String(r.id), kind: (SKY_KINDS as string[]).includes(r.kind) ? (r.kind as SkyKind) : "star", it: r.nameIt, en: r.nameEn || r.nameIt, names: r.names,
-    l, b, ra: r.ra, dec: r.dec, mag: r.mag, absMag: r.absMag, distLy: r.distLy, spec: r.spec,
-    radio: (SKY_RADIO as string[]).includes(r.radio) ? (r.radio as SkyRadio) : "none", fluxJy: r.fluxJy, descIt: r.descIt, descEn: r.descEn,
+    l, b, ra: r.ra, dec: r.dec, mag: r.mag ?? null, absMag: r.absMag ?? null, distLy: r.distLy ?? null, sizeDeg: r.sizeDeg ?? null, spec: r.spec ?? null,
+    radio: (SKY_RADIO as string[]).includes(r.radio) ? (r.radio as SkyRadio) : "none", fluxJy: r.fluxJy ?? null, descIt: r.descIt, descEn: r.descEn,
   };
 };
 
@@ -26,11 +26,17 @@ export async function skyObjects(): Promise<SkyObj[]> {
 
 /** Importa i predefiniti che mancano (per slug): non tocca quelli già presenti, quindi le modifiche dell'admin restano. */
 export async function importDefaultSky(): Promise<number> {
-  const have = new Set((await prisma.skyObject.findMany({ select: { slug: true } })).map((x) => x.slug));
+  const existing = await prisma.skyObject.findMany({ select: { slug: true, sizeDeg: true } });
+  const have = new Set(existing.map((x) => x.slug));
+  // gli oggetti già importati prima che esistesse la dimensione la ricevono, ma solo se è ancora vuota: le modifiche dell'admin restano
+  for (const x of existing) {
+    const d = DEFAULT_SKY_OBJECTS.find((o) => o.id === x.slug);
+    if (d?.sizeDeg && x.sizeDeg === null) await prisma.skyObject.update({ where: { slug: x.slug! }, data: { sizeDeg: d.sizeDeg } });
+  }
   let n = 0;
   for (const o of DEFAULT_SKY_OBJECTS) {
     if (have.has(o.id)) continue;
-    await prisma.skyObject.create({ data: { slug: o.id, kind: o.kind, nameIt: o.it, nameEn: o.en, names: o.names, ra: o.ra, dec: o.dec, mag: o.mag, absMag: o.absMag, distLy: o.distLy, spec: o.spec, radio: o.radio, fluxJy: o.fluxJy, descIt: o.descIt, descEn: o.descEn } });
+    await prisma.skyObject.create({ data: { slug: o.id, kind: o.kind, nameIt: o.it, nameEn: o.en, names: o.names, ra: o.ra, dec: o.dec, mag: o.mag, absMag: o.absMag, distLy: o.distLy, sizeDeg: o.sizeDeg, spec: o.spec, radio: o.radio, fluxJy: o.fluxJy, descIt: o.descIt, descEn: o.descEn } });
     n++;
   }
   return n;

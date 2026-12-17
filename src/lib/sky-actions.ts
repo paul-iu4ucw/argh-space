@@ -31,12 +31,12 @@ export async function saveSkyObject(f: FormData) {
     [ra, dec] = galToEq(l, b);
   } else { ra = parseRa(str(f, "c1")); dec = parseDec(str(f, "c2")); }
   if (ra === null || dec === null) redirect(`${back}&err=coord`);
-  const mag = num(f, "mag"), absMag = num(f, "absMag"), distLy = num(f, "distLy"), fluxJy = num(f, "fluxJy");
-  if ([mag, absMag, distLy, fluxJy].some((v) => v === undefined) || (typeof distLy === "number" && distLy < 0) || (typeof fluxJy === "number" && fluxJy < 0)) redirect(`${back}&err=num`);
+  const mag = num(f, "mag"), absMag = num(f, "absMag"), distLy = num(f, "distLy"), fluxJy = num(f, "fluxJy"), sizeDeg = num(f, "sizeDeg");
+  if ([mag, absMag, distLy, fluxJy, sizeDeg].some((v) => v === undefined) || (typeof distLy === "number" && distLy < 0) || (typeof fluxJy === "number" && fluxJy < 0) || (typeof sizeDeg === "number" && (sizeDeg <= 0 || sizeDeg > 180))) redirect(`${back}&err=num`);
   const data = {
     kind, radio, nameIt, nameEn: str(f, "nameEn") || nameIt, ra, dec,
     names: str(f, "names").split(/[\n,;]+/).map((x) => x.trim()).filter(Boolean),
-    mag: mag ?? null, absMag: absMag ?? null, distLy: distLy ?? null, fluxJy: fluxJy ?? null,
+    mag: mag ?? null, absMag: absMag ?? null, distLy: distLy ?? null, sizeDeg: sizeDeg ?? null, fluxJy: fluxJy ?? null,
     spec: str(f, "spec") || null, descIt: str(f, "descIt"), descEn: str(f, "descEn"), enabled: f.get("enabled") === "on",
   };
   if (id) await prisma.skyObject.update({ where: { id }, data });

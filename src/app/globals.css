@@ -1440,3 +1440,4 @@ a.crs-topic:hover{border-color:var(--acc);transform:translateY(-2px)}
 .sky3d-card details{margin-top:10px;border-top:1px solid rgba(255,255,255,.2);padding-top:6px}.sky3d-card summary{cursor:pointer;color:var(--acc)}.sky3d-card details p{color:rgba(255,255,255,.85)}
 .sky3d-card .sc-foot{color:rgba(255,255,255,.5);font-size:.72rem}
 @media(max-width:700px){.sky3d-card{top:auto;bottom:calc(128px + env(safe-area-inset-bottom));left:6px;right:6px;width:auto;max-height:46dvh}}
+.sky3d-card .sc-dish{display:flex;align-items:center;gap:6px;margin-top:10px}.sky3d-card .sc-dish input{width:5.5em;padding:4px 6px;border:1px solid rgba(255,255,255,.3);border-radius:6px;background:#0c1018;color:#fff;font:inherit}.sky3d-card .sc-dishres{color:#9ff3b8}

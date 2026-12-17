@@ -362,6 +362,7 @@ model SkyObject {
   mag       Float? // magnitudine apparente
   absMag    Float?   @map("abs_mag") // magnitudine assoluta
   distLy    Float?   @map("dist_ly") // distanza in anni luce
+  sizeDeg   Float?   @map("size_deg") // dimensione angolare in gradi (per il diametro minimo di risoluzione)
   spec      String? // tipo spettrale o morfologico
   radio     String   @default("none") // none | continuum | hi | both
   fluxJy    Float?   @map("flux_jy") // densità di flusso a 1,4 GHz, in Jansky

@@ -26,16 +26,16 @@ export function sunMoon(ms: number): SkyObj[] {
   const illum = (1 - Math.cos(psi)) / 2, alpha = 180 - psi / R;
   const magM = -12.73 + 0.026 * alpha + 4e-9 * alpha ** 4;
 
-  const mk = (o: Pick<SkyObj, "id" | "it" | "en" | "names" | "mag" | "absMag" | "spec" | "fluxJy" | "descIt" | "descEn">, ra: number, dec: number): SkyObj => {
+  const mk = (o: Pick<SkyObj, "id" | "it" | "en" | "names" | "mag" | "absMag" | "sizeDeg" | "spec" | "fluxJy" | "descIt" | "descEn">, ra: number, dec: number): SkyObj => {
     const [l, b] = eqToGal(ra, dec);
     return { ...o, kind: "solar", l, b, ra, dec, distLy: null, radio: "continuum" };
   };
   const [raS, decS] = eq(lamS, 0), [raM, decM] = eq(lamM, betM);
   return [
-    mk({ id: "sole", it: "Sole", en: "Sun", names: ["☉", "Sol"], mag: -26.74, absMag: 4.83, spec: "stella G2V · a 8,3 minuti luce (149,6 milioni di km)", fluxJy: 500000,
+    mk({ id: "sole", it: "Sole", en: "Sun", names: ["☉", "Sol"], mag: -26.74, absMag: 4.83, sizeDeg: 0.53, spec: "stella G2V · a 8,3 minuti luce (149,6 milioni di km)", fluxJy: 500000,
       descIt: "La nostra stella e, di gran lunga, la sorgente più intensa del cielo radio. A 1420 MHz emette un continuo che va da qualche centinaio di migliaia a oltre un milione di Jy (decine di sfu: 1 sfu = 10 000 Jy) e varia con l'attività solare, con brillamenti molto più forti. Se è nel fascio, domina qualunque spettro: conviene escluderlo dalle osservazioni dell'idrogeno. La posizione è calcolata dall'orologio del cielo.",
       descEn: "Our star and, by far, the strongest source of the radio sky. At 1420 MHz it emits a continuum from a few hundred thousand to over a million Jy (tens of sfu: 1 sfu = 10,000 Jy) that varies with solar activity, with flares far stronger. When it is in the beam it dominates any spectrum, so it should be avoided during hydrogen observations. The position is computed from the sky clock." }, raS, decS),
-    mk({ id: "luna", it: `Luna (${fmt(illum * 100)}% illuminata)`, en: `Moon (${fmt(illum * 100, 0, "en")}% lit)`, names: ["☾", "Luna"], mag: Math.round(magM * 10) / 10, absMag: null, spec: "satellite naturale · a circa 384.400 km (1,3 secondi luce)", fluxJy: 900,
+    mk({ id: "luna", it: `Luna (${fmt(illum * 100)}% illuminata)`, en: `Moon (${fmt(illum * 100, 0, "en")}% lit)`, names: ["☾", "Luna"], mag: Math.round(magM * 10) / 10, absMag: null, sizeDeg: 0.52, spec: "satellite naturale · a circa 384.400 km (1,3 secondi luce)", fluxJy: 900,
       descIt: "Il nostro satellite. In radio non emette la riga dell'idrogeno ma un debole continuo termico (circa 230 K a 1420 MHz, dell'ordine di 1000 Jy), e riflette un po' di radiazione del Sole. La magnitudine cambia con la fase: circa −12,7 a luna piena, molto meno vicino alla luna nuova. Posizione geocentrica approssimata.",
       descEn: "Our satellite. In radio it does not emit the hydrogen line but a faint thermal continuum (about 230 K at 1420 MHz, of order 1000 Jy), and reflects a little of the Sun's radiation. Its magnitude changes with phase: about −12.7 at full moon, much fainter near new moon. Approximate geocentric position." }, raM, decM),
   ];

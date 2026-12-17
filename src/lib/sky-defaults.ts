@@ -14,17 +14,17 @@ export const SKY_RADIO: SkyRadio[] = ["none", "continuum", "hi", "both"];
 export type SkyObj = {
   id: string; kind: SkyKind; it: string; en: string; names: string[];
   l: number; b: number; ra: number; dec: number;
-  mag: number | null; absMag: number | null; distLy: number | null; spec: string | null;
+  mag: number | null; absMag: number | null; distLy: number | null; sizeDeg: number | null; spec: string | null;
   radio: SkyRadio; fluxJy: number | null; descIt: string; descEn: string;
 };
 
 type Extra = { mag?: number; absMag?: number; distLy?: number; spec?: string; radio?: SkyRadio; fluxJy?: number };
 const def = (slug: string, kind: DbSkyKind, it: string, en: string, names: string[], l: number, b: number, x: Extra, descIt: string, descEn: string): SkyObj => {
   const [ra, dec] = galToEq(l, b);
-  return { id: slug, kind, it, en, names, l, b, ra, dec, mag: x.mag ?? null, absMag: x.absMag ?? null, distLy: x.distLy ?? null, spec: x.spec ?? null, radio: x.radio ?? "none", fluxJy: x.fluxJy ?? null, descIt, descEn };
+  return { id: slug, kind, it, en, names, l, b, ra, dec, mag: x.mag ?? null, absMag: x.absMag ?? null, distLy: x.distLy ?? null, sizeDeg: null, spec: x.spec ?? null, radio: x.radio ?? "none", fluxJy: x.fluxJy ?? null, descIt, descEn };
 };
 
-export const DEFAULT_SKY_OBJECTS: SkyObj[] = [
+const RAW: SkyObj[] = [
   // ───── stelle ─────
   def("sirio", "star", "Sirio", "Sirius", ["α Canis Majoris", "HD 48915", "HR 2491"], 227.23, -8.89, { mag: -1.46, absMag: 1.42, distLy: 8.6, spec: "A1V" },
     "La stella più brillante del cielo notturno. Non è eccezionale in sé (più di 20 volte il Sole): brilla tanto perché è vicinissima, a 8,6 anni luce. Ha una compagna, la nana bianca Sirio B.",
@@ -191,7 +191,16 @@ export const DEFAULT_SKY_OBJECTS: SkyObj[] = [
   def("ponte-magellanico", "region", "Ponte Magellanico", "Magellanic Bridge", ["Magellanic Bridge"], 291.5, -38.6, { spec: "ponte di idrogeno neutro", radio: "hi" },
     "Filamento di idrogeno neutro tra la Grande e la Piccola Nube di Magellano, visibile quasi solo nella riga a 21 cm. Posizione approssimata.",
     "Filament of neutral hydrogen between the Large and Small Magellanic Clouds, seen almost only in the 21 cm line. Approximate position."),
-  def("nps", "region", "Sperone Nord Polare (Loop I)", "North Polar Spur (Loop I)", ["NPS", "Loop I"], 28, 35, { spec: "struttura radio gigante", radio: "continuum" },
-    "Un grande arco di emissione radio non termica che sale dal piano galattico, tra i tratti più brillanti del cielo a 1420 MHz fuori dal piano. L'origine è ancora discussa. Posizione indicativa del tratto più brillante.",
-    "A large arc of non-thermal radio emission rising from the galactic plane, among the brightest features of the sky at 1420 MHz off the plane. Its origin is still debated. Indicative position of the brightest stretch."),
+  def("nps", "radio", "Sperone Nord Polare (Loop I)", "North Polar Spur (Loop I)", ["NPS", "Loop I"], 28, 35, { spec: "struttura radio gigante", radio: "continuum" },
+    "Un grande arco di emissione radio non termica che sale dal piano galattico, tra i tratti più brillanti del cielo a 1420 MHz fuori dal piano. L'origine è ancora discussa. Posizione indicativa del tratto più brillante. Non compare nella mappa dell'idrogeno: quella mostra la riga HI, mentre lo Sperone è un continuo, che l'analisi toglie con la linea di base.",
+    "A large arc of non-thermal radio emission rising from the galactic plane, among the brightest features of the sky at 1420 MHz off the plane. Its origin is still debated. Indicative position of the brightest stretch. It does not appear in the hydrogen map: that shows the HI line, while the Spur is continuum, which the analysis removes with the baseline."),
 ];
+
+/** Dimensione angolare in gradi (stime da cataloghi, arrotondate; per le emissioni estese è quella dell'emissione radio/HI quando è nota). Assente: puntiforme o direzione. */
+const SIZE: Record<string, number> = {
+  m31: 3, m33: 1, lmc: 10, smc: 4, m81: 0.45, m51: 0.17, m87: 0.12, "cen-a": 8, "cyg-a": 0.03,
+  m42: 1.1, m45: 1.8, carina: 2, m8: 1.5, ngc7000: 2, velo: 3, m13: 0.3, "omega-cen": 0.6,
+  "sgr-a": 0.1, "cas-a": 0.07, crab: 0.1, vela: 8,
+  "cygnus-x": 10, w3: 1, w43: 0.5, w49: 0.5, w51: 1, ss433: 2, "ponte-magellanico": 10, nps: 30,
+};
+export const DEFAULT_SKY_OBJECTS: SkyObj[] = RAW.map((o) => ({ ...o, sizeDeg: SIZE[o.id] ?? null }));

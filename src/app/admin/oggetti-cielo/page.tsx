@@ -15,7 +15,7 @@ const RADIO: Record<string, string> = { none: "Nessuna emissione utile", continu
 const MSG: Record<string, string> = {
   kind: "Tipo o emissione radio non validi.", name: "Il nome in italiano è obbligatorio.",
   coord: "Coordinate non valide: RA in ore (es. 5h 35m 17s o 5.588), Dec in gradi (es. −5° 23′ 28″ o −5.391); per le galattiche l da 0 a 360 e b da −90 a 90.",
-  num: "Magnitudini, distanza o flusso non sono numeri validi (distanza e flusso non possono essere negativi).",
+  num: "Magnitudini, distanza, dimensione o flusso non sono numeri validi (distanza e flusso non possono essere negativi; la dimensione va da 0 a 180 gradi).",
 };
 const OK: Record<string, string> = { saved: "Oggetto salvato.", deleted: "Oggetto eliminato." };
 
@@ -99,6 +99,7 @@ function Form({ cur, isNew }: { cur?: Awaited<ReturnType<typeof prisma.skyObject
           {f("Magnitudine apparente", "mag", cur?.mag, "Più basso = più brillante. Sirio −1,46.")}
           {f("Magnitudine assoluta", "absMag", cur?.absMag, "A 10 parsec (32,6 anni luce). Sole +4,83.")}
           {f("Distanza (anni luce)", "distLy", cur?.distLy)}
+          {f("Dimensione angolare (gradi)", "sizeDeg", cur?.sizeDeg, "Serve a calcolare il diametro minimo per risolverlo. Vuoto = puntiforme. 1 grado = 60 primi.")}
           {f("Tipo spettrale / morfologico", "spec", cur?.spec, "Es. A1V, SA(s)b, resto di supernova.")}
 
           <label className="keyf"><span>Emissione radio</span><select name="radio" defaultValue={cur?.radio ?? "none"}>{SKY_RADIO.map((k) => <option key={k} value={k}>{RADIO[k]}</option>)}</select></label>
