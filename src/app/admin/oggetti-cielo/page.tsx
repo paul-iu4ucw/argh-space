@@ -10,7 +10,7 @@ import { ConfirmButton } from "../../confirm-button";
 
 export const dynamic = "force-dynamic";
 
-const KIND: Record<string, string> = { star: "Stella", galaxy: "Galassia", nebula: "Nebulosa / ammasso", radio: "Radiosorgente" };
+const KIND: Record<string, string> = { star: "Stella", galaxy: "Galassia", nebula: "Nebulosa / ammasso", radio: "Radiosorgente", region: "Regione HI" };
 const RADIO: Record<string, string> = { none: "Nessuna emissione utile", continuum: "Continuo (banda larga, anche a 1420 MHz)", hi: "Riga HI a 1420,405 MHz", both: "Continuo e riga HI" };
 const MSG: Record<string, string> = {
   kind: "Tipo o emissione radio non validi.", name: "Il nome in italiano è obbligatorio.",

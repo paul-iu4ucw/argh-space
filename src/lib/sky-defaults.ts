@@ -3,10 +3,12 @@
 // Le posizioni partono da coordinate galattiche approssimate al decimo di grado.
 import { galToEq } from "./sky-coords";
 
-export type SkyKind = "star" | "galaxy" | "nebula" | "radio";
+/** Tipi salvabili nel database; «solar» (Sole e Luna) è calcolato dall'orologio e non sta nel database. */
+export type DbSkyKind = "star" | "galaxy" | "nebula" | "radio" | "region";
+export type SkyKind = DbSkyKind | "solar";
 /** none: nessuna emissione utile; continuum: emissione continua a banda larga; hi: riga dell'idrogeno a 1420,405 MHz; both: entrambe. */
 export type SkyRadio = "none" | "continuum" | "hi" | "both";
-export const SKY_KINDS: SkyKind[] = ["star", "galaxy", "nebula", "radio"];
+export const SKY_KINDS: DbSkyKind[] = ["star", "galaxy", "nebula", "radio", "region"];
 export const SKY_RADIO: SkyRadio[] = ["none", "continuum", "hi", "both"];
 
 export type SkyObj = {
@@ -17,7 +19,7 @@ export type SkyObj = {
 };
 
 type Extra = { mag?: number; absMag?: number; distLy?: number; spec?: string; radio?: SkyRadio; fluxJy?: number };
-const def = (slug: string, kind: SkyKind, it: string, en: string, names: string[], l: number, b: number, x: Extra, descIt: string, descEn: string): SkyObj => {
+const def = (slug: string, kind: DbSkyKind, it: string, en: string, names: string[], l: number, b: number, x: Extra, descIt: string, descEn: string): SkyObj => {
   const [ra, dec] = galToEq(l, b);
   return { id: slug, kind, it, en, names, l, b, ra, dec, mag: x.mag ?? null, absMag: x.absMag ?? null, distLy: x.distLy ?? null, spec: x.spec ?? null, radio: x.radio ?? "none", fluxJy: x.fluxJy ?? null, descIt, descEn };
 };
@@ -156,4 +158,40 @@ export const DEFAULT_SKY_OBJECTS: SkyObj[] = [
   def("vela", "radio", "Resto di supernova Vela", "Vela supernova remnant", ["Vela SNR", "Gum 16", "PSR B0833-45"], 263.55, -2.79, { distLy: 800, spec: "resto di supernova", radio: "continuum" },
     "Resto di una supernova esplosa circa 11.000 anni fa, molto vicino e perciò esteso nel cielo; contiene la pulsar Vela. Forte emissione radio non termica.",
     "Remnant of a supernova that exploded about 11,000 years ago, very close and therefore large on the sky; it contains the Vela pulsar. Strong non-thermal radio emission."),
+
+  // ───── regioni di interesse per la riga HI a 1420 MHz ─────
+  // Distanze: quelle già usate nelle mappe di riferimento della dashboard (1 kpc ≈ 3262 anni luce).
+  def("cygnus-x", "region", "Cygnus X", "Cygnus X", ["Cigno X", "Cyg X"], 79.5, 0.8, { distLy: 4600, spec: "complesso di formazione stellare", radio: "both" },
+    "Uno dei complessi di formazione stellare più estesi e luminosi della Galassia, nel Cigno, quasi sul piano. Forte continuo e molta idrogeno: lo spettro HI mostra più componenti perché la linea di vista attraversa più strutture.",
+    "One of the largest and brightest star-forming complexes of the Galaxy, in Cygnus, almost on the plane. Strong continuum and plenty of hydrogen: the HI spectrum shows several components because the line of sight crosses several structures."),
+  def("w3", "region", "W3", "W3", ["W3 complex", "IC 1795 region"], 133.9, 1.1, { distLy: 6500, spec: "regione di formazione stellare", radio: "both" },
+    "Regione di formazione stellare in Cassiopea, nel braccio di Perseo, vicina alla direzione dell'anticentro. Utile per vedere il gas del braccio più lontano.",
+    "Star-forming region in Cassiopeia, in the Perseus arm, close to the anticentre direction. Useful for seeing the gas of the farther arm."),
+  def("w43", "region", "W43", "W43", ["W43 complex"], 30.8, 0, { distLy: 18000, spec: "regione di formazione stellare", radio: "both" },
+    "Regione di formazione stellare molto attiva nell'Aquila, dove il braccio dello Scudo-Croce incontra la barra centrale. Lungo questa linea di vista il gas ha velocità molto alte.",
+    "Very active star-forming region in Aquila, where the Scutum-Centaurus arm meets the central bar. Along this line of sight the gas moves at very high velocities."),
+  def("w49", "region", "W49", "W49", ["W49A", "W49 complex"], 43.2, 0, { distLy: 36000, spec: "regione di formazione stellare", radio: "both" },
+    "Una delle regioni di formazione stellare più luminose della Galassia, molto lontana (circa 11 kpc). Lo spettro HI mostra gas anche a velocità elevate, perché la linea di vista attraversa gran parte della Galassia.",
+    "One of the brightest star-forming regions of the Galaxy, very far away (about 11 kpc). The HI spectrum shows gas at high velocities too, because the line of sight crosses a large part of the Galaxy."),
+  def("w51", "region", "W51", "W51", ["W51 complex"], 49.5, -0.4, { distLy: 17600, spec: "regione di formazione stellare e resto di supernova", radio: "both" },
+    "Grande complesso di formazione stellare, con un resto di supernova e forte continuo. Una delle radiosorgenti più intense del piano galattico.",
+    "Large star-forming complex with a supernova remnant and strong continuum. One of the most intense radio sources of the galactic plane."),
+  def("ss433", "region", "SS 433 / W50", "SS 433 / W50", ["SS 433", "W50"], 39.7, -2.2, { distLy: 18000, spec: "microquasar in un resto di supernova", radio: "both" },
+    "Microquasar al centro del resto di supernova W50, con due getti che si vedono anche in radio. Si trova poco fuori dal piano, nell'Aquila.",
+    "Microquasar at the centre of the W50 supernova remnant, with two jets visible in radio too. It lies slightly off the plane, in Aquila."),
+  def("anticentro", "region", "Anticentro galattico", "Galactic anticentre", ["l = 180°"], 180, 0, { spec: "direzione opposta al centro galattico", radio: "hi" },
+    "La direzione opposta al centro della Galassia. Il moto di rotazione è quasi perpendicolare alla linea di vista, quindi lo spettro HI ha velocità vicine a 0 km/s e una struttura semplice: un buon riferimento per capire come si legge uno spettro.",
+    "The direction opposite the Galaxy's centre. The rotation motion is almost perpendicular to the line of sight, so the HI spectrum has velocities near 0 km/s and a simple structure: a good reference for learning to read a spectrum."),
+  def("polo-nord-gal", "region", "Polo nord galattico", "North galactic pole", ["NGP"], 0, 90, { spec: "perpendicolare al disco", radio: "hi" },
+    "La direzione perpendicolare al disco galattico: il gas lungo la linea di vista è pochissimo, quindi l'intensità HI è la minima del cielo. Utile per stimare il fondo e il rumore.",
+    "The direction perpendicular to the galactic disc: very little gas along the line of sight, so the HI intensity is the lowest in the sky. Useful for estimating the background and the noise."),
+  def("polo-sud-gal", "region", "Polo sud galattico", "South galactic pole", ["SGP"], 0, -90, { spec: "perpendicolare al disco", radio: "hi" },
+    "Come il polo nord galattico, dalla parte opposta: poco gas e segnale HI debole.",
+    "Like the north galactic pole, on the opposite side: little gas and a weak HI signal."),
+  def("ponte-magellanico", "region", "Ponte Magellanico", "Magellanic Bridge", ["Magellanic Bridge"], 291.5, -38.6, { spec: "ponte di idrogeno neutro", radio: "hi" },
+    "Filamento di idrogeno neutro tra la Grande e la Piccola Nube di Magellano, visibile quasi solo nella riga a 21 cm. Posizione approssimata.",
+    "Filament of neutral hydrogen between the Large and Small Magellanic Clouds, seen almost only in the 21 cm line. Approximate position."),
+  def("nps", "region", "Sperone Nord Polare (Loop I)", "North Polar Spur (Loop I)", ["NPS", "Loop I"], 28, 35, { spec: "struttura radio gigante", radio: "continuum" },
+    "Un grande arco di emissione radio non termica che sale dal piano galattico, tra i tratti più brillanti del cielo a 1420 MHz fuori dal piano. L'origine è ancora discussa. Posizione indicativa del tratto più brillante.",
+    "A large arc of non-thermal radio emission rising from the galactic plane, among the brightest features of the sky at 1420 MHz off the plane. Its origin is still debated. Indicative position of the brightest stretch."),
 ];

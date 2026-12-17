@@ -9,7 +9,7 @@ const SUN_M = 4.83; // magnitudine assoluta del Sole (banda V)
 
 const TX = {
   it: {
-    close: "Chiudi la scheda", kind: { star: "Stella", galaxy: "Galassia", nebula: "Nebulosa o ammasso", radio: "Radiosorgente" },
+    close: "Chiudi la scheda", kind: { star: "Stella", galaxy: "Galassia", nebula: "Nebulosa o ammasso", radio: "Radiosorgente", region: "Regione HI", solar: "Sole e Luna" },
     also: "Altre designazioni", pos: "Posizione (J2000)", gal: "galattiche", app: "Magnitudine apparente", abs: "Magnitudine assoluta", rel: "Luminosità rispetto al Sole",
     dist: "Distanza", type: "Tipo", radio: "A 1420 MHz", flux: "Densità di flusso a 1,4 GHz",
     naked: "visibile a occhio nudo in un cielo buio", optics: "serve un binocolo o un telescopio",
@@ -31,7 +31,7 @@ const TX = {
     approx: "Valori approssimati, da verificare su un catalogo.", src: "Dati modificabili da Admin › Oggetti del cielo.",
   },
   en: {
-    close: "Close the card", kind: { star: "Star", galaxy: "Galaxy", nebula: "Nebula or cluster", radio: "Radio source" },
+    close: "Close the card", kind: { star: "Star", galaxy: "Galaxy", nebula: "Nebula or cluster", radio: "Radio source", region: "HI region", solar: "Sun and Moon" },
     also: "Other designations", pos: "Position (J2000)", gal: "galactic", app: "Apparent magnitude", abs: "Absolute magnitude", rel: "Luminosity relative to the Sun",
     dist: "Distance", type: "Type", radio: "At 1420 MHz", flux: "Flux density at 1.4 GHz",
     naked: "visible to the naked eye under a dark sky", optics: "needs binoculars or a telescope",

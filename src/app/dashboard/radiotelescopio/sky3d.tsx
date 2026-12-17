@@ -2,7 +2,8 @@
 // Cielo «da dentro»: si guarda la sfera celeste dal centro, in coordinate galattiche, con la mappa dell'idrogeno come sfondo.
 // Proiezione stereografica (come Stellarium): trascina per girarti, Ctrl + rotella o +/− per lo zoom.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
-import { ArrowLeft, Cloud, Compass, Crosshair, FastForward, Globe, Grid3x3, Layers, MapPin, Minus, Navigation, Orbit, Pause, Play, Plus, Radio, RefreshCw, Rewind, Star, Target, Type, type LucideIcon } from "lucide-react";
+import { sunMoon } from "@/lib/sky-solar";
+import { ArrowLeft, Atom, Sun, Cloud, Compass, Crosshair, FastForward, Globe, Grid3x3, Layers, MapPin, Minus, Navigation, Orbit, Pause, Play, Plus, Radio, RefreshCw, Rewind, Star, Target, Type, type LucideIcon } from "lucide-react";
 import { rgb, RAD, type Grid, type MapProfile } from "./maps";
 import { SkyCard } from "./sky-card";
 import { eqToGal, galToEq, TG } from "@/lib/sky-coords";
@@ -14,7 +15,7 @@ const TXT = {
   it: {
     hint: "Trascina per girarti, + e − o Ctrl + rotella per lo zoom. Attiva «Profili» per scegliere i punti osservati.",
     back: "Torna alle mappe", hi: "Mappa dell'idrogeno", grid: "Griglia galattica", gridAz: "Griglia az-el (cielo locale)", gridRa: "Griglia RA / Dec", obs: "Profili cliccabili e spettro", names: "Nomi",
-    star: "Stelle", galaxy: "Galassie", nebula: "Nebulose e ammassi", radio: "Radiosorgenti",
+    star: "Stelle", galaxy: "Galassie", nebula: "Nebulose e ammassi", radio: "Radiosorgenti", region: "Regioni HI", solar: "Sole e Luna",
     zoomIn: "Ingrandisci", zoomOut: "Riduci", centre: "Centro galattico", spec: "Spettro", selected: "Profilo scelto", fov: "campo", alt: "Cielo in 3D visto da dentro, in coordinate galattiche",
     plane: "piano galattico", ncp: "polo nord celeste", scp: "polo sud celeste", ngp: "polo nord galattico", sgp: "polo sud galattico", unit: "K km/s", none: "non osservato",
     place: "Luogo e ora", local: "Cielo locale con orizzonte", when: "Data e ora (si può modificare)", play: "Avvia il tempo", pause: "Ferma il tempo", faster: "Più veloce", slower: "Più lento", sync: "Sincronizza con l'ora attuale", lat: "Latitudine (° N)", lon: "Longitudine (° E)", geo: "Usa la mia posizione", geoWait: "Richiesta della posizione…",
@@ -23,7 +24,7 @@ const TXT = {
   en: {
     hint: "Drag to look around, + and − or Ctrl + wheel to zoom. Turn on «Profiles» to pick the observed points.",
     back: "Back to the maps", hi: "Hydrogen map", grid: "Galactic grid", gridAz: "Az-el grid (local sky)", gridRa: "RA / Dec grid", obs: "Clickable profiles and spectrum", names: "Names",
-    star: "Stars", galaxy: "Galaxies", nebula: "Nebulae and clusters", radio: "Radio sources",
+    star: "Stars", galaxy: "Galaxies", nebula: "Nebulae and clusters", radio: "Radio sources", region: "HI regions", solar: "Sun and Moon",
     zoomIn: "Zoom in", zoomOut: "Zoom out", centre: "Galactic centre", spec: "Spectrum", selected: "Selected profile", fov: "field", alt: "3D sky seen from inside, in galactic coordinates",
     plane: "galactic plane", ncp: "north celestial pole", scp: "south celestial pole", ngp: "north galactic pole", sgp: "south galactic pole", unit: "K km/s", none: "not observed",
     place: "Place and time", local: "Local sky with horizon", when: "Date and time (editable)", play: "Start time", pause: "Stop time", faster: "Faster", slower: "Slower", sync: "Sync with the current time", lat: "Latitude (° N)", lon: "Longitude (° E)", geo: "Use my location", geoWait: "Asking for your location…",
@@ -31,7 +32,7 @@ const TXT = {
   },
 } as const;
 
-const KIND_COLOR: Record<Kind, string> = { star: "#fff6c8", galaxy: "#c9a6ff", nebula: "#ff8fb1", radio: "#5fe3ff" };
+const KIND_COLOR: Record<Kind, string> = { star: "#fff6c8", galaxy: "#c9a6ff", nebula: "#ff8fb1", radio: "#5fe3ff", region: "#7dffa0", solar: "#ffd54a" };
 const POLES = [["ncp", 122.93, 27.13], ["scp", 303.93, -27.13], ["ngp", 0, 90], ["sgp", 0, -90]] as const;
 const FOV_MIN = 8, FOV_MAX = 330;
 const wrap360 = (d: number) => ((d % 360) + 360) % 360;
@@ -61,7 +62,7 @@ const loadPlace = (): { lat: number; lon: number } => {
 };
 const localInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 
-export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spectrum, objects: OBJECTS }: { grid: Grid; profiles: MapProfile[]; selected: MapProfile; onSelect: (k: string) => void; lang: Lang; onClose: () => void; spectrum?: ReactNode; objects: SkyObj[] }) {
+export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spectrum, objects: DB_OBJECTS }: { grid: Grid; profiles: MapProfile[]; selected: MapProfile; onSelect: (k: string) => void; lang: Lang; onClose: () => void; spectrum?: ReactNode; objects: SkyObj[] }) {
   const T = TXT[lang];
   const box = useRef<HTMLDivElement>(null), ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 900, h: 600 });
@@ -69,7 +70,11 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   const [views, setViews] = useState<{ gal: View; loc: View }>({ gal: { l: 0, b: 0, fov: 110 }, loc: { l: 180, b: 25, fov: 100 } });
   const [place, setPlace] = useState<Place>(() => ({ on: false, t: Date.now(), ...loadPlace() }));
   const [draft, setDraft] = useState(() => { const q = loadPlace(); return { lat: String(q.lat), lon: String(q.lon) }; });
-  const [obj, setObj] = useState<SkyObj | null>(null); // oggetto di riferimento aperto nella scheda
+  const solar = useMemo(() => sunMoon(place.on ? place.t : Date.now()), [place.on, place.t]); // Sole e Luna seguono l'orologio del cielo
+  const OBJECTS = useMemo(() => [...DB_OBJECTS, ...solar], [DB_OBJECTS, solar]);
+  const [objId, setObjId] = useState<string | null>(null); // oggetto aperto nella scheda (per id: Sole e Luna si spostano col tempo)
+  const obj = OBJECTS.find((x) => x.id === objId) ?? null;
+  const setObj = (o: SkyObj | null) => setObjId(o?.id ?? null);
   const [picked, setPicked] = useState(false); // true dopo aver scelto un profilo con un tocco
   const [panel, setPanel] = useState(false), [geoMsg, setGeoMsg] = useState("");
   const mode = place.on ? "loc" : "gal", view = views[mode];
@@ -92,7 +97,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   }, [place.on, clock.playing, clock.speed]);
   const speedText = `×${String(clock.speed).replace(".", lang === "it" ? "," : ".")}`;
   const [info, setInfo] = useState("");
-  const [on, setOn] = useState({ hi: true, grid: true, gridAz: false, gridRa: false, obs: false, names: true, star: true, galaxy: true, nebula: true, radio: true });
+  const [on, setOn] = useState({ hi: true, grid: true, gridAz: false, gridRa: false, obs: false, names: true, star: true, galaxy: true, nebula: true, radio: true, region: true, solar: true });
   const drag = useRef<{ x: number; y: number; view: View; moved: boolean } | null>(null);
   const pts = useRef(new Map<number, [number, number]>()), pinch = useRef<{ d: number; fov: number } | null>(null);
 
@@ -290,6 +295,12 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
       if (ob.kind === "star") { ctx.arc(p[0], p[1], Math.max(1.6, 4.2 - (ob.mag ?? 1) * 1.1), 0, 7); ctx.fill(); }
       else if (ob.kind === "galaxy") { ctx.ellipse(p[0], p[1], 7, 3.4, -0.5, 0, 7); ctx.stroke(); }
       else if (ob.kind === "nebula") { ctx.setLineDash([2, 2]); ctx.arc(p[0], p[1], 5.5, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+      else if (ob.kind === "region") { ctx.setLineDash([3, 3]); ctx.arc(p[0], p[1], 9, 0, 7); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(p[0], p[1], 2.2, 0, 7); ctx.fill(); }
+      else if (ob.kind === "solar") {
+        const sun = ob.id === "sole";
+        ctx.arc(p[0], p[1], sun ? 7 : 6.5, 0, 7); ctx.fillStyle = sun ? "#ffd54a" : "#d9dde6"; ctx.fill();
+        if (sun) { ctx.lineWidth = 1.6; for (let i = 0; i < 12; i++) { const a = (i * Math.PI) / 6; ctx.beginPath(); ctx.moveTo(p[0] + 10 * Math.cos(a), p[1] + 10 * Math.sin(a)); ctx.lineTo(p[0] + 14 * Math.cos(a), p[1] + 14 * Math.sin(a)); ctx.stroke(); } }
+      }
       else { ctx.moveTo(p[0], p[1] - 6); ctx.lineTo(p[0] + 6, p[1]); ctx.lineTo(p[0], p[1] + 6); ctx.lineTo(p[0] - 6, p[1]); ctx.closePath(); ctx.stroke(); }
       if (on.names) label(ob[lang], p[0] + 9, p[1] + 4, col);
     }
@@ -376,7 +387,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
   useEffect(() => { if (asked.current) return; asked.current = true; locate(); }); // eslint-disable-line react-hooks/exhaustive-deps
   const toggles: { k: keyof typeof on; icon: LucideIcon }[] = [
     { k: "hi", icon: Layers }, { k: "grid", icon: Grid3x3 }, { k: "gridAz", icon: Compass }, { k: "gridRa", icon: Globe }, { k: "obs", icon: Target }, { k: "star", icon: Star },
-    { k: "galaxy", icon: Orbit }, { k: "nebula", icon: Cloud }, { k: "radio", icon: Radio }, { k: "names", icon: Type },
+    { k: "galaxy", icon: Orbit }, { k: "nebula", icon: Cloud }, { k: "radio", icon: Radio }, { k: "region", icon: Atom }, { k: "solar", icon: Sun }, { k: "names", icon: Type },
   ];
   return (
     <div className="sky3d-full" ref={box} role="dialog" aria-modal="true" aria-label={T.alt}>
