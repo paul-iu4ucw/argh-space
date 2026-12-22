@@ -145,6 +145,17 @@ Le stazioni di monitoraggio a 1420 MHz (Raspberry Pi + RTL-SDR, script `argh_rfi
 
 Tabelle: `rfi_stations`, `rfi_reports` (una colonna per metrica + `raw_json`), `rfi_signals`. La logica sta in `src/lib/rfi*.ts`; `npx tsx scripts/check-rfi.ts` verifica il validatore.
 
+## Stazione Meteor (radar meteorico, backend)
+
+Il detector **Meteor-Pi** (radar passivo GRAVES a 143,050 MHz) manda i suoi dati al sito con lo script `docs/meteor-station/argh_meteor_sync.py`: eventi con waterfall e curva di luce, conteggi orari di aerei/disturbi/portanti, rumore e stato del ricevitore. La pagina è **Dashboard › Meteors**.
+
+1. Menu admin «Meteors» → «Nuova stazione»: popup con URL e chiave API (una sola volta; nel database resta solo l'hash, come per l'RFI).
+2. Sul Raspberry: guida passo passo (variabili, prima sincronizzazione dello storico, servizio systemd) in [`docs/meteor-station/README.md`](docs/meteor-station/README.md), con il riferimento dell'API.
+
+**`POST /api/v1/meteor/ingest`** (schema `argh.meteor.batch/1`, chiave `argh_met_…`) · **`GET /api/v1/meteor/state`** (punto di ripresa). I dati per la pagina li servono `/api/v1/meteor/{summary,rate,heatmap,stats,events,event/<id>,export}`, con lo stesso accesso della dashboard (sezione «Meteors», si può mettere in manutenzione dalle Impostazioni).
+
+Tabelle: `meteor_stations`, `meteor_events` (curva di luce e waterfall in `detail`, JSON), `meteor_hourly`, `meteor_samples`. La logica sta in `src/lib/meteor*.ts`.
+
 ## Deploy su Vercel
 
 1. Importa il repository su Vercel (la regione `fra1` è in `vercel.json`).

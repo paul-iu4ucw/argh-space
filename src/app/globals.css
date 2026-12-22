@@ -1452,3 +1452,8 @@ a.crs-topic:hover{border-color:var(--acc);transform:translateY(-2px)}
 }
 .sky3d-full{touch-action:none;overscroll-behavior:contain;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.sky3d-card,.sky3d-place{touch-action:pan-y}
 .sky3d-err{display:grid;place-content:center;gap:6px;padding:20px;text-align:center}.sky3d-err code{display:block;max-width:90vw;overflow-wrap:anywhere;color:#ffb347}
+
+/* Dashboard Meteore: occupa tutta l'area accanto al menu, senza margini ai lati */
+.dashw>.doc.doc-flush{padding:0;max-width:none}
+.dashw>.doc.doc-flush>.flash{margin:10px 16px}
+body:has(.doc-flush) .foot{margin-top:0}
