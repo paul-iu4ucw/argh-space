@@ -174,3 +174,8 @@
 .mt.mt.mt-page .m-wrap { max-width: none; padding: 20px 16px 22px; }
 .mt.mt.mt-page .grid, .mt.mt.mt-page .stats { gap: 14px; margin-bottom: 14px; }
 .mt.mt.mt-page h1 { font-size: clamp(26px, 3.6vw, 40px); }
+
+/* barra verticale che segue l'audio mentre si ascolta il ping */
+.mt.mt .wfw { position: relative; }
+.mt.mt .playhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 10px 2px rgba(41,182,246,.9), 0 0 2px #fff; pointer-events: none; border-radius: 1px; }
+.mt.mt .playhead-l { stroke: #fff; stroke-width: 2; filter: drop-shadow(0 0 4px rgba(41,182,246,.9)); }

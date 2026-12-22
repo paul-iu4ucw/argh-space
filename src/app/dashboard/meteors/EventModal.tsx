@@ -5,9 +5,9 @@ import type { EvFull } from "./lib/types";
 import { API, getJson, useWidth } from "./lib/api";
 import { CLS, fx, signed, mass, utcFull } from "./lib/format";
 import { b64, hot } from "./lib/colormap";
-import { playEvent, stopEvent } from "./lib/audio";
+import { audioPos, playEvent, stopEvent } from "./lib/audio";
 
-function Waterfall({ e }: { e: EvFull }) {
+function Waterfall({ e, pos }: { e: EvFull; pos: number | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current; if (!c || !e.wf) return;
@@ -23,10 +23,16 @@ function Waterfall({ e }: { e: EvFull }) {
     const x = c.getContext("2d")!; x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high"; x.drawImage(off, 0, 0, 900, 300);
   }, [e]);
   if (!e.wf) return <div className="empty wf">Waterfall non salvato per questo evento</div>;
-  return <canvas ref={ref} className="wf" style={{ aspectRatio: "3/1" }} />;
+  const span = e.wf_rows * (e.wf_dt || e.lc_dt || 0.025);
+  return (
+    <div className="wfw">
+      <canvas ref={ref} className="wf" style={{ aspectRatio: "3/1" }} />
+      {pos != null && <i className="playhead" style={{ left: Math.min(100, (pos / span) * 100) + "%" }} />}
+    </div>
+  );
 }
 
-function Light({ e }: { e: EvFull }) {
+function Light({ e, pos }: { e: EvFull; pos: number | null }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const lc = e.lightcurve || [], H = 150, L = 34, B = 22, T = 8, R = 6, c = CLS[e.class].color;
   if (!lc.length) return null;
@@ -42,6 +48,7 @@ function Light({ e }: { e: EvFull }) {
         <defs><linearGradient id="lcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".4" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
         {[0, mx / 2, mx].map((v) => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} className="gridl" /><text x={L - 6} y={Y(v) + 4} textAnchor="end" className="m-axis">{v.toFixed(0)}</text></g>)}
         <line x1={X(0)} x2={X(0)} y1={T} y2={T + ih} stroke="rgba(255,255,255,.3)" strokeDasharray="3 3" />
+        {pos != null && (() => { const x = X(pos + e.lc_t0 - e.ts_start); return <line x1={x} x2={x} y1={T} y2={T + ih} className="playhead-l" />; })()}
         <path d={`${d}L${X(t1)},${Y(0)}L${X(t0)},${Y(0)}Z`} fill="url(#lcg)" />
         <path d={d} fill="none" stroke={c} strokeWidth={2} strokeLinejoin="round" />
         {[t0, 0, t1].map((v, i) => <text key={i} x={X(v)} y={H - 6} textAnchor={i === 0 ? "start" : i === 2 ? "end" : "middle"} className="m-axis">{v.toFixed(1)} s</text>)}
@@ -53,11 +60,23 @@ function Light({ e }: { e: EvFull }) {
 export default function EventModal({ id, onClose }: { id: number; onClose: () => void }) {
   const [e, setE] = useState<EvFull | null>(null);
   const [err, setErr] = useState(false);
+  const [pos, setPos] = useState<number | null>(null);
+  const raf = useRef(0);
+  // la barra si aggiorna ~30 volte al secondo finché l'audio suona
+  const follow = () => {
+    clearInterval(raf.current);
+    raf.current = window.setInterval(() => { const p = audioPos(); setPos(p); if (p == null) clearInterval(raf.current); }, 33);
+  };
+  const play = () => {
+    clearInterval(raf.current);
+    if (pos != null) { stopEvent(); setPos(null); return; }
+    if (e && playEvent(e)) follow();
+  };
   useEffect(() => {
     getJson<EvFull>(API + "/event/" + id).then(setE).catch(() => setErr(true));
     const k = (ev: KeyboardEvent) => ev.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
-    return () => { window.removeEventListener("keydown", k); stopEvent(); };
+    return () => { window.removeEventListener("keydown", k); clearInterval(raf.current); stopEvent(); };
   }, [id, onClose]);
 
   const rows: [string, string][] = e ? [
@@ -80,14 +99,14 @@ export default function EventModal({ id, onClose }: { id: number; onClose: () =>
             {e ? utcFull(e.ts_start) + " UTC" : "Evento #" + id}</h2>
             <p>Waterfall: tempo → destra · frequenza Doppler ↑ (±300 Hz attorno a 143.050 MHz)</p></div>
           <div style={{ display: "flex", gap: 8 }}>
-            {e && <button className="m-btn p" onClick={() => playEvent(e)}>🔊 Ascolta</button>}
+            {e && <button className="m-btn p" onClick={play}>{pos != null ? "⏹ Ferma" : "🔊 Ascolta"}</button>}
             <button className="m-btn" onClick={onClose}>Chiudi ✕</button>
           </div>
         </div>
         {err && <div className="empty">Evento non raggiungibile.</div>}
         {!e && !err && <div className="m-skel" style={{ height: 320 }} />}
         {e && <div className="m-grid">
-          <div><Waterfall e={e} /><Light e={e} /></div>
+          <div><Waterfall e={e} pos={pos} /><Light e={e} pos={pos} /></div>
           <div><dl className="dl">{rows.map(([k, v]) => <><dt key={k}>{k}</dt><dd key={k + "v"}>{v}</dd></>)}</dl>
             <p className="cap">q, magnitudine, massa e diametro sono stime indicative.</p></div>
         </div>}
