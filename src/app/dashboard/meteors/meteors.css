@@ -169,13 +169,8 @@
 }
 
 
-/* la pagina: un fondo a tutta l'area accanto al menu, con i riquadri da un bordo all'altro (nessun margine ai lati) */
+/* la pagina: sfondo a tutta l'area accanto al menu; i riquadri stanno a 16 px dai bordi, come in Radiotelescopio */
 .mt.mt.mt-page { position: relative; isolation: isolate; overflow: hidden; background: var(--bg); min-height: calc(100vh - var(--nav-h, 69px)); }
-.mt.mt.mt-page .m-wrap { max-width: none; padding: 22px 0 0; }
-.mt.mt.mt-page .top, .mt.mt.mt-page .m-foot { padding-inline: clamp(14px, 2.2vw, 32px); }
-.mt.mt.mt-page .m-foot { padding-block: 6px 22px; margin-top: 14px; }
-.mt.mt.mt-page .m-banner { border-radius: 0; border-inline: 0; }
-.mt.mt.mt-page .m-card, .mt.mt.mt-page .m-card::before, .mt.mt.mt-page .stat { border-radius: 0; }
-.mt.mt.mt-page .m-card, .mt.mt.mt-page .stat { border-inline: 0; }
+.mt.mt.mt-page .m-wrap { max-width: none; padding: 20px 16px 22px; }
 .mt.mt.mt-page .grid, .mt.mt.mt-page .stats { gap: 14px; margin-bottom: 14px; }
 .mt.mt.mt-page h1 { font-size: clamp(26px, 3.6vw, 40px); }
