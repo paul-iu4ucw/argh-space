@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Ev, Heat, Rate, Stats, Summary } from "./lib/types";
+import type { Daily, Ev, Heat, Rate, Stats, Summary } from "./lib/types";
 import { API, usePoll } from "./lib/api";
 import { CLS, ago, dur, fx, it, signed, p2 } from "./lib/format";
 import Starfield from "./Starfield";
 import RateChart from "./RateChart";
+import DailyChart from "./DailyChart";
 import Heatmap from "./Heatmap";
 import Histogram from "./Histogram";
 import NoiseChart from "./NoiseChart";
@@ -46,9 +47,11 @@ function NoiseGauge({ v }: { v: number | null | undefined }) {
 export default function Dashboard() {
   const [now, setNow] = useState(0);
   const [hmDays, setHmDays] = useState(31);
+  const [dyDays, setDyDays] = useState(30);
   const [toast, setToast] = useState<{ k: number; e: Ev } | null>(null);
   const sum = usePoll<Summary>(API + "/summary", 5000);
   const rate = usePoll<Rate>(API + "/rate?hours=48", 30000);
+  const daily = usePoll<Daily>(API + "/daily?days=" + dyDays, 300000);
   const heat = usePoll<Heat>(API + "/heatmap?days=" + hmDays, 300000);
   const stats = usePoll<Stats>(API + "/stats?days=30", 300000);
   const s = sum.data;
@@ -138,6 +141,12 @@ export default function Dashboard() {
                 <Histogram h={stats.data?.mag} color="#fbbf24" fmt={(x) => (x > 0 ? "+" : "") + x} unit="mag" label="Mag." />
                 <p className="cap">Più il numero è alto, più la meteora è debole.</p>
               </div>
+            </section>
+
+            <section className="m-card rise" style={{ ...d(250), marginBottom: 14 }}>
+              <div className="card-h"><div><h2>Meteore al giorno</h2><p>Totale giornaliero (UTC) con i periodi degli sciami</p></div>
+                <div className="pills">{[[30, "30 giorni"], [90, "3 mesi"], [365, "1 anno"]].map(([v, l]) => <button key={v} className={dyDays === v ? "m-on" : ""} onClick={() => setDyDays(v as number)}>{l}</button>)}</div></div>
+              <DailyChart data={daily.data} />
             </section>
 
             <section className="m-card rise" style={{ ...d(260), marginBottom: 14 }}>

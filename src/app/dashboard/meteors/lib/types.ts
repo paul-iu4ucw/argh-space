@@ -21,6 +21,7 @@ export type Summary = {
 };
 
 export type Rate = { counts: Partial<Record<Cls, number[]>>; hours: number; start: number };
+export type Daily = { start: number; days: number; counts: Partial<Record<Cls, number[]>>; showers: { name: string; from: string; peak: string; to: string; velocity_kms: number }[] };
 export type Heat = { labels: string[]; matrix: number[][] };
 export type Hist = { counts: number[]; edges: number[] };
 export type Stats = {

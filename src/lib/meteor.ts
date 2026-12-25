@@ -173,6 +173,39 @@ export async function rate(stationId: number, hours: number) {
   return { counts, hours: h, start };
 }
 
+// Finestre di attività degli sciami (giorni prima/dopo il massimo, valori IMO arrotondati).
+const WINDOWS: Record<string, [number, number]> = {
+  "Quadrantidi": [7, 8], "Liridi": [8, 8], "η-Acquaridi": [17, 22], "Arietidi diurne": [24, 17], "δ-Acquaridi": [18, 24], "Perseidi": [26, 12],
+  "Draconidi": [2, 2], "Orionidi": [19, 17], "Tauridi": [20, 20], "Leonidi": [11, 13], "Geminidi": [10, 6], "Ursidi": [5, 4],
+};
+const iso = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+export function showerWindows(fromMs: number, toMs: number) {
+  const out: { name: string; from: string; peak: string; to: string; velocity_kms: number }[] = [];
+  const y0 = new Date(fromMs).getUTCFullYear(), y1 = new Date(toMs).getUTCFullYear();
+  for (let y = y0 - 1; y <= y1 + 1; y++)
+    for (const [name, m, d, v] of SHOWERS) {
+      const [b, a] = WINDOWS[name] ?? [3, 3], peak = Date.UTC(y, m - 1, d);
+      if (peak + a * 86400_000 < fromMs || peak - b * 86400_000 > toMs) continue;
+      out.push({ name, from: iso(peak - b * 86400_000), peak: iso(peak), to: iso(peak + a * 86400_000), velocity_kms: v });
+    }
+  return out.sort((x, y) => x.peak.localeCompare(y.peak));
+}
+
+// Totali giornalieri (UTC) delle meteore, con gli sciami attivi nel periodo.
+export async function daily(stationId: number, days: number) {
+  const n = Math.max(7, Math.min(400, Math.round(days) || 30));
+  const first = dayStart(new Date(Date.now() - (n - 1) * 86400_000));
+  const rows = await prisma.$queryRaw<{ t: Date; cls: string; c: bigint }[]>`
+    SELECT date_trunc('day', ts_start) AS t, cls, COUNT(*) AS c FROM meteor_events WHERE station_id=${stationId} AND cls IN (${METEORS}) AND ts_start >= ${first} GROUP BY 1, 2`;
+  const counts: Record<string, number[]> = {};
+  for (const r of rows) {
+    const i = Math.round((r.t.getTime() - first.getTime()) / 86400_000);
+    if (i >= 0 && i < n) (counts[r.cls] ??= new Array(n).fill(0))[i] += Number(r.c);
+  }
+  const last = first.getTime() + (n - 1) * 86400_000;
+  return { start: first.getTime() / 1000, days: n, counts, showers: showerWindows(first.getTime(), last) };
+}
+
 export async function heatmap(stationId: number, days: number) {
   const n = Math.max(1, Math.min(400, Math.round(days) || 31));
   const first = dayStart(new Date(Date.now() - (n - 1) * 86400_000));
