@@ -72,12 +72,15 @@ export default function EventModal({ id, onClose }: { id: number; onClose: () =>
     if (pos != null) { stopEvent(); setPos(null); return; }
     if (e && playEvent(e)) follow();
   };
+  // onClose cambia a ogni aggiornamento della pagina: se fosse tra le dipendenze, ogni aggiornamento fermerebbe l'audio
+  const closeRef = useRef(onClose);
+  useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     getJson<EvFull>(API + "/event/" + id).then(setE).catch(() => setErr(true));
-    const k = (ev: KeyboardEvent) => ev.key === "Escape" && onClose();
+    const k = (ev: KeyboardEvent) => ev.key === "Escape" && closeRef.current();
     window.addEventListener("keydown", k);
     return () => { window.removeEventListener("keydown", k); clearInterval(raf.current); stopEvent(); };
-  }, [id, onClose]);
+  }, [id]);
 
   const rows: [string, string][] = e ? [
     ["Durata", fx(e.duration, 2) + " s"], ["SNR di picco", fx(e.peak_snr) + " dB"], ["Energia", fx(e.energy) + " dB·s"],
