@@ -338,7 +338,10 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
 
 export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { open3d?: boolean; objects: SkyObj[]; spectrum?: ReactNode; profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
   const T = TXT[lang];
-  const [tab, setTab] = useState<Tab>("sky");
+  const [tab, setTabState] = useState<Tab>("sky");
+  // la scheda scelta resta anche dopo F5 (letta dopo il primo disegno, per non differire dal server)
+  const setTab = (k: Tab) => { setTabState(k); try { localStorage.setItem("hi-map-tab", k); } catch { /* storage non disponibile */ } };
+  useEffect(() => { try { const k = localStorage.getItem("hi-map-tab"); if (k === "sky" || k === "lv" || k === "top" || k === "ref") setTabState(k); } catch { /* ignora */ } }, []);
   const [open3d, setOpen3d] = useState(!!start3d);
   const ok = useMemo(() => profiles.filter((p) => p.ok), [profiles]);
   const sky = useMemo(() => skyGrid(ok), [ok]);
@@ -351,9 +354,9 @@ export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected
   const here = useMemo(() => (live ? toGalactic(live.ra + (15.0410686 * (now - live.t)) / 3.6e6, live.dec) : null), [live, now]);
   const GREEN = "#3ddc84";
 
-  const nearest = (l: number, b: number | null) => {
+  const nearest = (l: number, b: number | null, only: (p: MapProfile) => boolean = () => true) => {
     let best: MapProfile | null = null, bd = Infinity;
-    for (const p of profiles) { const d = Math.hypot(wrap(l - p.l) * (b === null ? 1 : Math.cos(p.b * RAD)), b === null ? p.b : b - p.b); if (d < bd) { bd = d; best = p; } }
+    for (const p of profiles) { if (!only(p)) continue; const d = Math.hypot(wrap(l - p.l) * (b === null ? 1 : Math.cos(p.b * RAD)), b === null ? 0 : b - p.b); if (d < bd) { bd = d; best = p; } }
     if (best && bd < 15) onSelect(best.key);
   };
   const lonOf = (x: number) => (((-x % 360) + 360) % 360);
@@ -460,10 +463,12 @@ export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected
   const planeOverlay = (ctx: CanvasRenderingContext2D, p: Proj) => {
     planeBase(ctx, p, false);
     if (here) { const [gx, gy] = sunView(here[0], edgeOf(here[0])); ctx.strokeStyle = GREEN; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(p.X(0), p.Y(R0)); ctx.lineTo(p.X(gx), p.Y(gy)); ctx.stroke(); ctx.setLineDash([]); }
-    if (!selected.ok || Math.abs(selected.b) > 10) return;
-    // la direzione di vista va dal Sole fino al bordo della Galassia (raggio 16 kpc), da qualunque parte guardi
-    const [ex, ey] = sunView(selected.l, edgeOf(selected.l));
-    ctx.strokeStyle = "#29e6ff"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.X(0), p.Y(R0)); ctx.lineTo(p.X(ex), p.Y(ey)); ctx.stroke();
+    if (!selected.ok) return;
+    // la direzione di vista va dal Sole fino al bordo della Galassia (raggio 16 kpc), da qualunque parte guardi;
+    // se il profilo è lontano dal piano non entra nella mappa: la riga resta (tratteggiata e più tenue) per seguire la registrazione
+    const [ex, ey] = sunView(selected.l, edgeOf(selected.l)), off = Math.abs(selected.b) > 10;
+    ctx.strokeStyle = off ? "rgba(41,230,255,.55)" : "#29e6ff"; ctx.lineWidth = 1.2; ctx.setLineDash(off ? [5, 4] : []); ctx.beginPath(); ctx.moveTo(p.X(0), p.Y(R0)); ctx.lineTo(p.X(ex), p.Y(ey)); ctx.stroke(); ctx.setLineDash([]);
+    if (off) return;
     // dove si troverebbe il gas alla velocità indicata sullo spettro; con due soluzioni, A è la più vicina
     (dists ?? []).forEach((d, i) => {
       const [x, y] = sunView(selected.l, d);
@@ -477,7 +482,8 @@ export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected
     const d = Math.hypot(x, R0 - y), l = (Math.atan2(x, R0 - y) / RAD + 360) % 360, t = sample(plane, x, y);
     return `l ${l.toFixed(0)}° · ${d.toFixed(1)} kpc ${T.from} · ${T.expected} ${radialVelocity(l, d).toFixed(0)} km/s · ${t === null ? T.none : `${t.toFixed(1)} K`}`;
   };
-  const pickPlane = (x: number, y: number) => nearest((Math.atan2(x, R0 - y) / RAD + 360) % 360, null);
+  // solo i profili che formano la mappa (buoni, entro 10° dal piano) e solo la direzione: così la riga arriva dove hai cliccato
+  const pickPlane = (x: number, y: number) => nearest((Math.atan2(x, R0 - y) / RAD + 360) % 360, null, (q) => q.ok && Math.abs(q.b) <= 10);
 
   const note = (max: number) => (!selected.ok ? T.bad : Math.abs(selected.b) > max ? T.notUsed(selected.b.toFixed(1), max) : undefined);
   // i messaggi non stanno sopra il grafico (lo sposterebbero): li mostra chi usa la mappa, sotto la riproduzione
