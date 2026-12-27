@@ -16,7 +16,7 @@ const TXT = {
     hint: "Trascina per girarti, + e − o Ctrl + rotella per lo zoom. Attiva «Profili» per scegliere i punti osservati.",
     back: "Torna alle mappe", hi: "Mappa dell'idrogeno", grid: "Griglia galattica", gridAz: "Griglia az-el (cielo locale)", gridRa: "Griglia RA / Dec", obs: "Profili cliccabili e spettro", names: "Nomi",
     star: "Stelle", galaxy: "Galassie", nebula: "Nebulose e ammassi", radio: "Radiosorgenti", region: "Regioni HI", solar: "Sole e Luna",
-    zoomIn: "Ingrandisci", zoomOut: "Riduci", centre: "Centro galattico", spec: "Spettro", selected: "Profilo scelto", fov: "campo", alt: "Cielo in 3D visto da dentro, in coordinate galattiche",
+    dish: "Parabola ora", zoomIn: "Ingrandisci", zoomOut: "Riduci", centre: "Centro galattico", spec: "Spettro", selected: "Profilo scelto", fov: "campo", alt: "Cielo in 3D visto da dentro, in coordinate galattiche",
     inApp: "Stai usando il browser di Instagram: se il cielo 3D si blocca, apri la pagina in Safari o Chrome (menu ⋯ › Apri nel browser).", plane: "piano galattico", ncp: "polo nord celeste", scp: "polo sud celeste", ngp: "polo nord galattico", sgp: "polo sud galattico", unit: "K km/s", none: "non osservato",
     place: "Luogo e ora", local: "Cielo locale con orizzonte", when: "Data e ora (si può modificare)", play: "Avvia il tempo", pause: "Ferma il tempo", faster: "Più veloce", slower: "Più lento", sync: "Sincronizza con l'ora attuale", lat: "Latitudine (° N)", lon: "Longitudine (° E)", geo: "Usa la mia posizione", geoWait: "Richiesta della posizione…",
     geoNo: "Posizione non disponibile o negata: inserisci le coordinate a mano.", south: "Verso sud", zenith: "zenit", card: ["N", "E", "S", "O"], approx: "Posizioni approssimate (precisione circa mezzo grado).",
@@ -25,7 +25,7 @@ const TXT = {
     hint: "Drag to look around, + and − or Ctrl + wheel to zoom. Turn on «Profiles» to pick the observed points.",
     back: "Back to the maps", hi: "Hydrogen map", grid: "Galactic grid", gridAz: "Az-el grid (local sky)", gridRa: "RA / Dec grid", obs: "Clickable profiles and spectrum", names: "Names",
     star: "Stars", galaxy: "Galaxies", nebula: "Nebulae and clusters", radio: "Radio sources", region: "HI regions", solar: "Sun and Moon",
-    zoomIn: "Zoom in", zoomOut: "Zoom out", centre: "Galactic centre", spec: "Spectrum", selected: "Selected profile", fov: "field", alt: "3D sky seen from inside, in galactic coordinates",
+    dish: "Dish now", zoomIn: "Zoom in", zoomOut: "Zoom out", centre: "Galactic centre", spec: "Spectrum", selected: "Selected profile", fov: "field", alt: "3D sky seen from inside, in galactic coordinates",
     inApp: "You are using the Instagram browser: if the 3D sky freezes, open the page in Safari or Chrome (menu ⋯ › Open in browser).", plane: "galactic plane", ncp: "north celestial pole", scp: "south celestial pole", ngp: "north galactic pole", sgp: "south galactic pole", unit: "K km/s", none: "not observed",
     place: "Place and time", local: "Local sky with horizon", when: "Date and time (editable)", play: "Start time", pause: "Stop time", faster: "Faster", slower: "Slower", sync: "Sync with the current time", lat: "Latitude (° N)", lon: "Longitude (° E)", geo: "Use my location", geoWait: "Asking for your location…",
     geoNo: "Location unavailable or denied: enter the coordinates by hand.", south: "Look south", zenith: "zenith", card: ["N", "E", "S", "W"], approx: "Approximate positions (about half a degree).",
@@ -62,7 +62,7 @@ const loadPlace = (): { lat: number; lon: number } => {
 };
 const localInput = (ms: number) => new Date(ms - new Date(ms).getTimezoneOffset() * 60000).toISOString().slice(0, 19);
 
-export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spectrum, objects: DB_OBJECTS }: { grid: Grid; profiles: MapProfile[]; selected: MapProfile; onSelect: (k: string) => void; lang: Lang; onClose: () => void; spectrum?: ReactNode; objects: SkyObj[] }) {
+export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spectrum, objects: DB_OBJECTS, dish }: { dish?: { l: number; b: number; fascio: number } | null; grid: Grid; profiles: MapProfile[]; selected: MapProfile; onSelect: (k: string) => void; lang: Lang; onClose: () => void; spectrum?: ReactNode; objects: SkyObj[] }) {
   const T = TXT[lang];
   const box = useRef<HTMLDivElement>(null), ref = useRef<HTMLCanvasElement>(null);
   const [size, setSize] = useState({ w: 900, h: 600 });
@@ -292,6 +292,24 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
       if (inside(c)) { ctx.fillStyle = "#29e6ff"; ctx.beginPath(); ctx.arc(c[0], c[1], 4.5, 0, 7); ctx.fill(); }
     }
 
+    // posizione attuale della parabola (registrazione in corso): fascio verde tratteggiato, si sposta col cielo che ruota
+    if (dish) {
+      const rho = (dish.fascio / 2) * RAD, b0 = dish.b * RAD, GREEN = "#3ddc84";
+      ctx.strokeStyle = GREEN; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+      line(Array.from({ length: 121 }, (_, i) => {
+        const th = (i / 120) * 2 * Math.PI;
+        const sb = Math.max(-1, Math.min(1, Math.sin(b0) * Math.cos(rho) + Math.cos(b0) * Math.sin(rho) * Math.cos(th)));
+        const dl = Math.atan2(Math.sin(th) * Math.sin(rho) * Math.cos(b0), Math.cos(rho) - Math.sin(b0) * sb) / RAD;
+        return project(dish.l + dl, Math.asin(sb) / RAD);
+      }));
+      ctx.setLineDash([]);
+      const c = project(dish.l, dish.b);
+      if (inside(c)) {
+        ctx.fillStyle = GREEN; ctx.strokeStyle = "#000"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(c[0], c[1], 5.5, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.font = "bold 12px system-ui"; label(`${T.dish} · l ${dish.l.toFixed(0)}° b ${dish.b.toFixed(0)}°`, c[0] + 10, c[1] - 9, GREEN); ctx.font = "11px system-ui";
+      }
+    }
+
     for (const ob of OBJECTS) {
       if (!on[ob.kind]) continue;
       const p = project(ob.l, ob.b); if (!inside(p)) continue;
@@ -329,7 +347,7 @@ export function Sky3D({ grid, profiles, selected, onSelect, lang, onClose, spect
 
     // bussola: dove guarda il centro
     label(`${rot ? `az ${wrap360(360 - view.l).toFixed(0)}° · alt ${view.b.toFixed(0)}°` : `l ${view.l.toFixed(0)}° · b ${view.b.toFixed(0)}°`} · ${T.fov} ${view.fov.toFixed(0)}°`, 8, height - 78, "rgba(255,255,255,.8)");
-  }, [width, height, view, rot, on, selected, profiles, grid, lang, tex, place.on, obj, OBJECTS, settle]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [width, height, view, rot, on, selected, profiles, grid, lang, tex, place.on, obj, OBJECTS, settle, dish?.l, dish?.b, dish?.fascio]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const fin = (x: number, d: number) => (Number.isFinite(x) ? x : d); // un valore non numerico non deve mai arrivare al disegno
   const clamp = (v: View): View => ({ l: wrap360(fin(v.l, 0)), b: Math.max(-90, Math.min(90, fin(v.b, 0))), fov: Math.max(FOV_MIN, Math.min(FOV_MAX, fin(v.fov, 110))) });

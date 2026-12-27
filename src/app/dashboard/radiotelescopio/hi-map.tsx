@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { ChevronDown, Pause, Play } from "lucide-react";
 import { Maps, type LiveSpot } from "./maps";
+import { Trend } from "./hi-charts";
 import type { LiveState } from "@/lib/hi-live";
 import type { SkyObj } from "@/lib/sky-defaults";
 type Lang = "it" | "en";
@@ -41,11 +42,11 @@ const TXT = {
     lon: "longitudine galattica l", lat: "latitudine b", vel: "velocità rispetto al LSR (km/s)", plane: "piano galattico",
     sun: "Sole", centre: "Centro", disturbed: "disturbato", time: "ora italiana", integral: "intensità integrata", peak: "picco",
     away: "positiva = si allontana", dist: "distanza", ambiguous: "due distanze possibili", none: "nessun punto compatibile", offPlane: "troppo lontano dal piano per stimare una distanza", unreliable: "direzione in cui la velocità non indica la distanza",
+    trendPeak: "Picco di riga", trendPeakHint: "Temperatura al massimo del profilo, profilo dopo profilo · clicca per spostarti", trendInt: "Intensità integrata", trendIntHint: "Quanto idrogeno attraversa il fascio, sommato su tutte le velocità",
     notes: "Cosa tenere presente",
     caveats: [
       "La parabola è un offset da 1 m: il fascio è largo circa 15°, quindi le strutture più piccole si confondono.",
       "Il puntamento è stato stimato confrontando i dati con la survey HI4PI, usata anche per correggere il riferimento: l'accordo con la survey non è una verifica indipendente.",
-      "Il 29/11 la temperatura di sistema è misurata. Il 21/11 la scala in kelvin è normalizzata su HI4PI, non misurata.",
       "Le distanze assumono una rotazione piatta e sono indicative. Dentro l'orbita del Sole la stessa velocità corrisponde a due distanze.",
     ],
     source: "Dati e software di analisi su GitHub", updated: "dati aggiornati il",
@@ -65,11 +66,11 @@ const TXT = {
     lon: "galactic longitude l", lat: "latitude b", vel: "velocity relative to the LSR (km/s)", plane: "galactic plane",
     sun: "Sun", centre: "Centre", disturbed: "disturbed", time: "Italian time", integral: "integrated intensity", peak: "peak",
     away: "positive = moving away", dist: "distance", ambiguous: "two possible distances", none: "no compatible point", offPlane: "too far from the plane to estimate a distance", unreliable: "direction where velocity does not give distance",
+    trendPeak: "Line peak", trendPeakHint: "Temperature at the profile maximum, profile by profile · click to move", trendInt: "Integrated intensity", trendIntHint: "How much hydrogen crosses the beam, summed over all velocities",
     notes: "Keep in mind",
     caveats: [
       "The dish is a 1 m offset antenna: the beam is about 15° wide, so smaller structures blend together.",
       "The pointing was estimated by comparing the data with the HI4PI survey, which also corrects the reference: agreement with the survey is not an independent check.",
-      "On 29 November the system temperature was measured. On 21 November the kelvin scale is normalised on HI4PI, not measured.",
       "Distances assume flat rotation and are indicative. Inside the Sun's orbit the same velocity matches two distances.",
     ],
     source: "Data and analysis software on GitHub", updated: "data updated on",
@@ -139,7 +140,7 @@ function MultiSelect({ label, summary, all, options, on, onToggle, onAll }: { la
   );
 }
 
-export function HiMap({ lang, data, live, open3d, objects }: { lang: Lang; data: HiData; live: LiveState | null; open3d?: boolean; objects: SkyObj[] }) {
+export function HiMap({ lang, data, live, open3d, objects, tab }: { tab?: "sky" | "lv" | "top" | "ref"; lang: Lang; data: HiData; live: LiveState | null; open3d?: boolean; objects: SkyObj[] }) {
   const M = useMemo(() => model(data), [data]);
   const { V, ALL } = M;
   const T = TXT[lang], loc = lang === "it" ? "it-IT" : "en-GB";
@@ -155,6 +156,8 @@ export function HiMap({ lang, data, live, open3d, objects }: { lang: Lang; data:
   const selected = list.find((p) => p.key === key) ?? list[0];
   const index = list.findIndex((p) => p.key === selected.key);
   const day = (iso: string) => new Date(iso).toLocaleDateString(loc, { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Rome" });
+  // toLocaleDateString con le opzioni ricrea il formato a ogni chiamata (lentissimo su centinaia di profili): il formato si crea una volta
+  const dayShort = useMemo(() => { const f = new Intl.DateTimeFormat(loc, { day: "2-digit", month: "2-digit", timeZone: "Europe/Rome" }); return (iso: string) => f.format(new Date(iso)); }, [loc]);
   const hour = (iso: string) => new Date(iso).toLocaleTimeString(loc, { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" });
 
   // indicatori sui profili affidabili delle osservazioni selezionate
@@ -176,12 +179,31 @@ export function HiMap({ lang, data, live, open3d, objects }: { lang: Lang; data:
 
   return (
     <div className="him">
-      <dl className="kpis">
-        <div><dt>{T.kProfiles}</dt><dd>{good.length}</dd><small>{T.kExcluded(list.length - good.length)}</small></div>
-        <div><dt>{T.kPeak}</dt><dd>{top.peak.toFixed(1)} <i>K</i></dd><small>{T.kAt(top.l.toFixed(1))}</small></div>
-        <div><dt>{T.kVel}</dt><dd>{Math.min(...withSignal)} / +{Math.max(...withSignal)} <i>km/s</i></dd><small>{T.kAbove}</small></div>
-        <div><dt>{T.kLon}</dt><dd>{Math.min(...lons).toFixed(0)}°–{Math.max(...lons).toFixed(0)}°</dd><small>{day(good[0].ora)} – {day(good[good.length - 1].ora)}</small></div>
-      </dl>
+      <section className="stats hi-stats">
+        {([
+          [T.kProfiles, String(good.length), "", T.kExcluded(list.length - good.length), "∿"],
+          [T.kPeak, top.peak.toFixed(1), "K", T.kAt(top.l.toFixed(1)), "✦"],
+          [T.kVel, `${Math.min(...withSignal)} / +${Math.max(...withSignal)}`, "km/s", T.kAbove, "≈"],
+          [T.kLon, `${Math.min(...lons).toFixed(0)}°–${Math.max(...lons).toFixed(0)}°`, "", `${day(good[0].ora)} – ${day(good[good.length - 1].ora)}`, "◉"],
+        ] as const).map(([l, v, u, sub, ic], n) => (
+          <div key={l} className="m-stat rise" style={{ "--d": 80 + n * 50 + "ms" } as React.CSSProperties}><span className="stat-ic" aria-hidden>{ic}</span><small>{l}</small><b>{v}{u && <i>{u}</i>}</b><em>{sub}</em></div>
+        ))}
+      </section>
+      <Maps startTab={tab} objects={objects} open3d={open3d} spectrum={<Spectrum M={M} p={selected} v={v} onV={setV} T={T} />} profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} onNote={setMapNote} live={spot} legend={spot || list.some((p) => p.provvisoria) ? T.live.legend : undefined} lang={lang} />
+
+      <div className="him-side">
+      <section>
+        <h2>{T.spec}</h2><p>{T.specHint} {lang === "it" ? "Velocità" : "Velocity"} {T.away}.</p>
+        <Spectrum M={M} p={selected} v={v} onV={setV} T={T} />
+      </section>
+      <div className="him-player">
+        <button type="button" className="btn small" onClick={() => setPlaying(!playing)}>{playing ? <><Pause size={14} /> {T.pause}</> : <><Play size={14} /> {T.play}</>}</button>
+        <input type="range" min={0} max={list.length - 1} value={index} aria-label={T.pick} onChange={(e) => { setPlaying(false); setKey(list[+e.target.value].key); }} />
+        <output>
+          <b>{day(selected.ora)}, {hour(selected.ora)}</b> · l {selected.l.toFixed(1)}° · b {selected.b.toFixed(1)}° · {T.peak} {selected.peak.toFixed(1)} K @ {selected.vPeak} km/s
+          {!selected.ok && <em>{T.disturbed}</em>}
+        </output>
+      </div>
       {/* chiusa di partenza; chiudendola la riproduzione si ferma */}
       <details className="him-adv" onToggle={(e) => { if (!e.currentTarget.open) setPlaying(false); }}>
         <summary><b>{T.advanced}</b><span>{T.advancedHint}</span><ChevronDown size={16} aria-hidden /></summary>
@@ -197,22 +219,18 @@ export function HiMap({ lang, data, live, open3d, objects }: { lang: Lang; data:
         />
         </div>
       </details>
-      <Maps objects={objects} open3d={open3d} spectrum={<Spectrum M={M} p={selected} v={v} onV={setV} T={T} />} profiles={list} V={V} selected={selected} v={v} onSelect={(k) => { setPlaying(false); setKey(k); }} onNote={setMapNote} live={spot} legend={spot || list.some((p) => p.provvisoria) ? T.live.legend : undefined} lang={lang} />
-
-      <div className="him-side">
-      <section>
-        <h2>{T.spec}</h2><p>{T.specHint} {lang === "it" ? "Velocità" : "Velocity"} {T.away}.</p>
-        <Spectrum M={M} p={selected} v={v} onV={setV} T={T} />
-      </section>
-      <div className="him-player">
-        <button type="button" className="btn small" onClick={() => setPlaying(!playing)}>{playing ? <><Pause size={14} /> {T.pause}</> : <><Play size={14} /> {T.play}</>}</button>
-        <input type="range" min={0} max={list.length - 1} value={index} aria-label={T.pick} onChange={(e) => { setPlaying(false); setKey(list[+e.target.value].key); }} />
-        <output>
-          <b>{day(selected.ora)}, {hour(selected.ora)}</b> · l {selected.l.toFixed(1)}° · b {selected.b.toFixed(1)}° · {T.peak} {selected.peak.toFixed(1)} K @ {selected.vPeak} km/s
-          {!selected.ok && <em>{T.disturbed}</em>}
-        </output>
-      </div>
       {mapNote && <p className="map-note" role="status">{mapNote}</p>}
+      </div>
+
+      <div className="him-wide him-two">
+        <section>
+          <h2>{T.trendPeak}</h2><p>{T.trendPeakHint}</p>
+          <Trend list={list} field="peak" color="var(--acc)" unit="K" selected={index} onPick={(i) => { setPlaying(false); setKey(list[i].key); }} dayLabel={dayShort} />
+        </section>
+        <section>
+          <h2>{T.trendInt}</h2><p>{T.trendIntHint}</p>
+          <Trend list={list} field="integral" color="var(--acc2)" unit="K·km/s" selected={index} onPick={(i) => { setPlaying(false); setKey(list[i].key); }} dayLabel={dayShort} digits={0} />
+        </section>
       </div>
 
       <section className="him-notes">

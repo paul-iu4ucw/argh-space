@@ -30,7 +30,7 @@ export default function RateChart({ rate }: { rate: Rate | null }) {
             const i = Math.floor(x / bw); setHov(i >= 0 && i < rate.hours ? i : null);
           }}>
             {ticks(max, 4).map((t) => (<g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="gridl" /><text x={L - 8} y={y(t) + 4} textAnchor="end" className="m-axis">{t}</text></g>))}
-            {tip != null && <rect x={L + tip * bw} y={T} width={bw} height={ih} fill="rgba(41,182,246,.08)" />}
+            {tip != null && <rect x={L + tip * bw} y={T} width={bw} height={ih} fill="rgba(var(--acc-rgb),.08)" />}
             {Array.from({ length: rate.hours }, (_, i) => {
               let acc = 0;
               return on.map((k, j) => {

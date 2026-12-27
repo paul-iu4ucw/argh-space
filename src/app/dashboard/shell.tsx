@@ -62,7 +62,7 @@ export async function DashShell({ active, children }: { active: "dashboard" | "t
             <a href="/dashboard/preferenze" className={`grp-h${active === "settings" ? " cur" : ""}`} aria-current={active === "settings" ? "page" : undefined}><SlidersHorizontal size={16} /><span>{T.settings}</span></a>
           </div>
         </aside>
-        <main className={`doc${active === "meteors" ? " doc-flush" : ""}`}>
+        <main className={`doc${active === "meteors" || active === "telescope" ? " doc-flush" : ""}`}>
           {!closed ? children : admin ? (
             <><p className="flash err" role="status">{M.admin} <a href="/admin/impostazioni/manutenzione"><u>Impostazioni</u></a></p>{children}</>
           ) : (

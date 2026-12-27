@@ -1,13 +1,13 @@
 import type { Cls } from "./types";
 
 export const CLS: Record<Cls, { name: string; short: string; color: string }> = {
-  underdense: { name: "Sottodenso", short: "Sotto", color: "#29b6f6" },
+  underdense: { name: "Sottodenso", short: "Sotto", color: "var(--acc)" },
   overdense: { name: "Sovradenso", short: "Sovra", color: "#fbbf24" },
   head_echo: { name: "Head echo", short: "Head", color: "#ff5fa2" },
   fragment: { name: "Frammentazione", short: "Frammenti", color: "#2dd4bf" },
   aircraft: { name: "Aereo / satellite", short: "Aerei", color: "#8b97b8" },
   interference: { name: "Disturbo", short: "Disturbi", color: "#5d688f" },
-  carrier: { name: "Portante", short: "Portanti", color: "#8b6cff" },
+  carrier: { name: "Portante", short: "Portanti", color: "var(--acc2)" },
 };
 
 export const p2 = (n: number) => String(n).padStart(2, "0");

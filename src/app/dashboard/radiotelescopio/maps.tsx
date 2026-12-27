@@ -1,11 +1,13 @@
 "use client";
 // Le quattro mappe di arghhi/mappe.py, interattive: stesse griglie, pesi, limiti e oggetti di riferimento.
 import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Globe, Maximize2, Minus, Plus, Scan } from "lucide-react";
 import dynamic from "next/dynamic";
 // il cielo 3D (codice pesante) si scarica solo quando si apre: la dashboard resta leggera sui telefoni
 const Sky3D = dynamic(() => import("./sky3d").then((m) => m.Sky3D), { ssr: false });
 import type { SkyObj } from "@/lib/sky-defaults";
+import { ramp, rampGradient, unobserved, lowest } from "../theme-ramp";
 import { SkyBoundary } from "./sky-boundary";
 
 export type MapProfile = { key: string; session?: string; provvisoria?: boolean; ora?: string; ra?: number; dec?: number; l: number; b: number; ok: boolean; fascio: number; integral: number; t: (number | null)[] };
@@ -14,16 +16,10 @@ type Lang = "it" | "en";
 export type LiveSpot = { ra: number; dec: number; t: number; fascio: number };
 
 export const R0 = 8.15, V0 = 236, RAD = Math.PI / 180;
-const GREY = "#3a3f4b";
 
-// scala «inferno», come nelle immagini del software
-const STOPS = [[0, 0, 4], [31, 12, 72], [85, 15, 109], [136, 34, 106], [186, 54, 85], [227, 89, 51], [249, 140, 10], [249, 201, 50], [252, 255, 164]];
-export const rgb = (f: number) => {
-  const x = Math.max(0, Math.min(1, f)) * (STOPS.length - 1), i = Math.min(STOPS.length - 2, Math.floor(x)), k = x - i;
-  return STOPS[i].map((c, j) => Math.round(c + (STOPS[i + 1][j] - c) * k));
-};
+// scala di colori del tema scelto dall'utente (vedi ../theme-ramp.ts)
+export const rgb = (f: number) => ramp(f);
 export const color = (f: number) => `rgb(${rgb(f).join(",")})`;
-export const gradient = `linear-gradient(90deg,${[0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1].map(color).join(",")})`;
 
 export const radialVelocity = (l: number, d: number, b = 0) => {
   const r = Math.sqrt(R0 * R0 + d * d - 2 * R0 * d * Math.cos(l * RAD));
@@ -120,26 +116,34 @@ function lvGrid(ps: MapProfile[], V: number[]): Grid {
 /** Vista dall'alto per distanza cinematica (rotazione piatta), profili entro 10° dal piano. */
 function planeGrid(ps: MapProfile[], V: number[]): Grid {
   const size = 18, step = 0.2, n = 180, total = new Float64Array(n * n), norm = new Float64Array(n * n), seen = new Uint8Array(n * n);
+  // profili raggruppati per longitudine (1°): per ogni cella si guardano solo quelli del suo fascio
+  const bins: { p: MapProfile; first: number; last: number }[][] = Array.from({ length: 360 }, () => []);
+  let reach = 0;
   for (const p of ps) {
     if (Math.abs(p.b) > 10) continue;
     const first = p.t.findIndex((t) => t !== null);
     let last = p.t.length - 1; while (last > 0 && p.t[last] === null) last--;
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
-      const gx = -size + (i + 0.5) * step, gy = -size + (j + 0.5) * step, dx = gx, dy = R0 - gy;
-      const radius = Math.hypot(gx, gy);
-      if (radius < 3 || radius > 16) continue;
-      const lon = (Math.atan2(dx, dy) / RAD + 360) % 360;
-      if (Math.abs(Math.sin(lon * RAD)) < 0.25) continue;
+    bins[Math.floor(((p.l % 360) + 360) % 360) % 360].push({ p, first, last });
+    reach = Math.max(reach, p.fascio / 4);
+  }
+  const span = Math.ceil(reach) + 1;
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const gx = -size + (i + 0.5) * step, gy = -size + (j + 0.5) * step, dx = gx, dy = R0 - gy;
+    const radius = Math.hypot(gx, gy);
+    if (radius < 3 || radius > 16) continue;
+    const lon = (Math.atan2(dx, dy) / RAD + 360) % 360;
+    if (Math.abs(Math.sin(lon * RAD)) < 0.25) continue;
+    const k = j * n + i, at = (radialVelocity(lon, Math.hypot(dx, dy)) - V[0]) / (V[1] - V[0]);
+    const lo = Math.floor(at), hi = Math.ceil(at), c = Math.floor(lon);
+    for (let o = -span; o <= span; o++) for (const { p, first, last } of bins[(((c + o) % 360) + 360) % 360]) {
       const delta = wrap(lon - p.l);
       if (Math.abs(delta) > p.fascio / 4) continue;
-      const k = j * n + i;
       seen[k] = 1;
-      const at = (radialVelocity(lon, Math.hypot(dx, dy)) - V[0]) / (V[1] - V[0]);
       if (at < first || at > last) continue;
-      const a = p.t[Math.floor(at)], b = p.t[Math.ceil(at)];
+      const a = p.t[lo], b = p.t[hi];
       if (a === null || b === null) continue;
       const w = Math.exp(-4 * Math.LN2 * (delta / (p.fascio / 2)) ** 2) * Math.exp(-((p.b / 5) ** 2));
-      total[k] += w * (a + (b - a) * (at - Math.floor(at))); norm[k] += w;
+      total[k] += w * (a + (b - a) * (at - lo)); norm[k] += w;
     }
   }
   const v = new Float32Array(n * n).fill(NaN), missing = new Uint8Array(n * n);
@@ -210,7 +214,7 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
       const k = j * grid.nx + i, o = ((grid.ny - 1 - j) * grid.nx + i) * 4, v = grid.v[k];
       let c: number[] | null = null;
       if (!Number.isNaN(v)) c = rgb(v / grid.max);
-      else if (grid.missing?.[k]) c = (i + j) % 3 === 0 ? [138, 144, 160] : [0, 0, 0]; // tratteggio: guardato, senza dato
+      else if (grid.missing?.[k]) c = (i + j) % 3 === 0 ? [127, 139, 176] : lowest(); // tratteggio: guardato, senza dato
       if (c) { img.data[o] = c[0]; img.data[o + 1] = c[1]; img.data[o + 2] = c[2]; img.data[o + 3] = 255; }
     }
     ctx.putImageData(img, 0, 0);
@@ -226,7 +230,7 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
     cv.width = width * dpr; cv.height = height * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
     ctx.save(); ctx.beginPath(); ctx.rect(ML, MT, pw, ph); ctx.clip();
-    ctx.fillStyle = GREY; ctx.fillRect(ML, MT, pw, ph);
+    ctx.fillStyle = unobserved(); ctx.fillRect(ML, MT, pw, ph);
     ctx.imageSmoothingEnabled = false;
     const gx1 = grid.x0 + grid.nx * grid.dx, gy1 = grid.y0 + grid.ny * grid.dy;
     if (image) ctx.drawImage(image, proj.X(grid.x0), proj.Y(gy1), proj.X(gx1) - proj.X(grid.x0), proj.Y(grid.y0) - proj.Y(gy1));
@@ -292,7 +296,7 @@ function MapCanvas({ grid, home, equal, ratio, presets, label, overlay, read, on
         onPointerUp={(e) => { const d = drag.current; drag.current = null; if (d && !d.moved && onPick) onPick(...world(...local(e))); }}
         onPointerCancel={() => { drag.current = null; }} />
       <p className="map-read" aria-live="polite">{info || help}</p>
-      <div className="map-key"><span>0</span><i style={{ background: gradient }} /><span>{Math.round(grid.max)}</span></div>
+      <div className="map-key"><span>0</span><i style={{ background: rampGradient() }} /><span>{Math.round(grid.max)}</span></div>
     </div>
   );
 }
@@ -336,17 +340,26 @@ function label(ctx: CanvasRenderingContext2D, text: string, x: number, y: number
   ctx.textAlign = align; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(0,0,0,.85)"; ctx.strokeText(text, x, y); ctx.fillStyle = fill; ctx.fillText(text, x, y);
 }
 
-export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { open3d?: boolean; objects: SkyObj[]; spectrum?: ReactNode; profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
+function useLazy<T>(need: boolean, make: () => T, deps: unknown[]): T | null {
+  const ref = useRef<{ deps: unknown[]; v: T } | null>(null);
+  if (need && (!ref.current || ref.current.deps.some((d, i) => d !== deps[i]))) ref.current = { deps, v: make() };
+  return ref.current?.v ?? null;
+}
+
+export function Maps({ startTab, open3d: start3d, objects, spectrum, profiles, V, selected, v, onSelect, onNote, live, legend, lang }: { startTab?: Tab; open3d?: boolean; objects: SkyObj[]; spectrum?: ReactNode; profiles: MapProfile[]; V: number[]; selected: MapProfile; v: number | null; onSelect: (k: string) => void; onNote: (text: string | undefined) => void; live: LiveSpot | null; legend?: string; lang: Lang }) {
   const T = TXT[lang];
-  const [tab, setTabState] = useState<Tab>("sky");
-  // la scheda scelta resta anche dopo F5 (letta dopo il primo disegno, per non differire dal server)
-  const setTab = (k: Tab) => { setTabState(k); try { localStorage.setItem("hi-map-tab", k); } catch { /* storage non disponibile */ } };
-  useEffect(() => { try { const k = localStorage.getItem("hi-map-tab"); if (k === "sky" || k === "lv" || k === "top" || k === "ref") setTabState(k); } catch { /* ignora */ } }, []);
+  const [tab, setTabState] = useState<Tab>(startTab ?? "sky");
+  // la scheda scelta sta nell'indirizzo (?vista=…): con F5 il server la disegna subito, senza passare da quella di partenza
+  const setTab = (k: Tab) => { setTabState(k); const u = new URL(window.location.href); u.searchParams.set("vista", k); window.history.replaceState(null, "", u); };
   const [open3d, setOpen3d] = useState(!!start3d);
   const ok = useMemo(() => profiles.filter((p) => p.ok), [profiles]);
-  const sky = useMemo(() => skyGrid(ok), [ok]);
-  const lv = useMemo(() => lvGrid(ok, V), [ok, V]);
-  const plane = useMemo(() => planeGrid(ok, V), [ok, V]);
+  // le griglie sono pesanti: si calcolano solo per la mappa che si guarda (e si tengono)
+  // il server non disegna le mappe (sono canvas): le griglie si calcolano nel browser, dopo il primo disegno della pagina
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  const sky = useLazy(ready && (tab === "sky" || open3d), () => skyGrid(ok), [ok]);
+  const lv = useLazy(ready && tab === "lv", () => lvGrid(ok, V), [ok, V]);
+  const plane = useLazy(ready && (tab === "top" || tab === "ref"), () => planeGrid(ok, V), [ok, V]);
 
   // posizione attuale della parabola (solo se il puntamento è stato stimato): si aggiorna da sola, il cielo scorre a 15°/h
   const [now, setNow] = useState(() => Date.now());
@@ -479,7 +492,7 @@ export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected
   };
 
   const planeRead = (x: number, y: number) => {
-    const d = Math.hypot(x, R0 - y), l = (Math.atan2(x, R0 - y) / RAD + 360) % 360, t = sample(plane, x, y);
+    const d = Math.hypot(x, R0 - y), l = (Math.atan2(x, R0 - y) / RAD + 360) % 360, t = plane ? sample(plane, x, y) : null;
     return `l ${l.toFixed(0)}° · ${d.toFixed(1)} kpc ${T.from} · ${T.expected} ${radialVelocity(l, d).toFixed(0)} km/s · ${t === null ? T.none : `${t.toFixed(1)} K`}`;
   };
   // solo i profili che formano la mappa (buoni, entro 10° dal piano) e solo la direzione: così la riga arriva dove hai cliccato
@@ -499,7 +512,8 @@ export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected
 
   return (
     <section className="maps">
-      {open3d && <SkyBoundary lang={lang} onClose={() => setOpen3d(false)}><Sky3D objects={objects} spectrum={spectrum} grid={sky} profiles={profiles} selected={selected} onSelect={onSelect} lang={lang} onClose={() => setOpen3d(false)} /></SkyBoundary>}
+      {/* a tutto schermo: fuori dal riquadro (un antenato con sfocatura fa da riferimento al posizionamento fisso) */}
+      {ready && open3d && sky && createPortal(<SkyBoundary lang={lang} onClose={() => setOpen3d(false)}><Sky3D objects={objects} spectrum={spectrum} grid={sky} profiles={profiles} selected={selected} onSelect={onSelect} lang={lang} onClose={() => setOpen3d(false)} dish={here && live ? { l: here[0], b: here[1], fascio: live.fascio } : null} /></SkyBoundary>, document.body)}
       <div className="maps-top">
         <div className="sig-tabs" role="tablist">
           {(Object.keys(T.tabs) as Tab[]).map((k) => <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}>{T.tabs[k]}</button>)}
@@ -507,18 +521,19 @@ export function Maps({ open3d: start3d, objects, spectrum, profiles, V, selected
         <button type="button" className="btn small" onClick={() => setOpen3d(true)}><Globe size={14} aria-hidden /> {lang === "it" ? "Esplora il cielo in 3D" : "Explore the 3D sky"}</button>
       </div>
       <p>{T.help[tab]}</p>
-      {tab === "sky" && <MapCanvas key="sky" {...common} narrow={0.9} grid={sky} home={wholeSky} equal ratio={0.5} label={T.tabs.sky} presets={[{ label: T.all, win: wholeSky }]}
+      {!(tab === "sky" ? sky : tab === "lv" ? lv : plane) && <div className="m-skel" style={{ height: 420 }} aria-busy="true" />}
+      {tab === "sky" && sky && <MapCanvas key="sky" {...common} narrow={0.9} grid={sky} home={wholeSky} equal ratio={0.5} label={T.tabs.sky} presets={[{ label: T.all, win: wholeSky }]}
         overlay={skyOverlay} xTick={(x) => `${lonOf(x).toFixed(0)}°`} yTick={(y) => `${y.toFixed(0)}°`} xTitle={T.lon} yTitle={T.lat}
         read={(x, y) => { const t = sample(sky, x, y); return `l ${lonOf(x).toFixed(1)}° · b ${y.toFixed(1)}° · ${t === null ? T.none : `${t.toFixed(0)} ${T.unit}`}`; }}
         onPick={(x, y) => nearest(lonOf(x), y)} />}
-      {tab === "lv" && <MapCanvas key="lv" {...common} start={{ x0: observed.x0, x1: observed.x1, y0: -140, y1: 140 }} narrow={0.9} grid={lv} home={{ x0: -270, x1: 0, y0: -150, y1: 150 }} equal={false} ratio={0.5} label={T.tabs.lv}
+      {tab === "lv" && lv && <MapCanvas key="lv" {...common} start={{ x0: observed.x0, x1: observed.x1, y0: -140, y1: 140 }} narrow={0.9} grid={lv} home={{ x0: -270, x1: 0, y0: -150, y1: 150 }} equal={false} ratio={0.5} label={T.tabs.lv}
         presets={[{ label: T.observed, win: { x0: observed.x0, x1: observed.x1, y0: -140, y1: 140 } }, { label: T.all, win: { x0: -270, x1: 0, y0: -150, y1: 150 } }]}
         overlay={lvOverlay} xTick={(x) => `${(-x).toFixed(0)}°`} xTitle={T.lon} yTitle={T.vel}
         read={(x, y) => { const t = sample(lv, x, y); return `l ${(-x).toFixed(1)}° · v ${y.toFixed(0)} km/s · ${t === null ? T.none : `${t.toFixed(1)} K`}`; }}
         onPick={(x) => nearest(-x, 0)} />}
-      {tab === "top" && <MapCanvas key="top" {...common} grid={plane} home={galaxy} equal ratio={0.72} label={T.tabs.top} presets={[{ label: T.galaxy, win: galaxy }, { label: T.around, win: around }]}
+      {tab === "top" && plane && <MapCanvas key="top" {...common} grid={plane} home={galaxy} equal ratio={0.72} label={T.tabs.top} presets={[{ label: T.galaxy, win: galaxy }, { label: T.around, win: around }]}
         overlay={planeOverlay} xTick={kpc} xTitle="kpc" yTitle="kpc" read={planeRead} onPick={pickPlane} />}
-      {tab === "ref" && <MapCanvas key="ref" {...common} grid={plane} home={around} equal ratio={0.72} label={T.tabs.ref} presets={[{ label: T.around, win: around }, { label: T.galaxy, win: galaxy }]}
+      {tab === "ref" && plane && <MapCanvas key="ref" {...common} grid={plane} home={around} equal ratio={0.72} label={T.tabs.ref} presets={[{ label: T.around, win: around }, { label: T.galaxy, win: galaxy }]}
         overlay={(ctx, p) => planeBase(ctx, p, true)} xTick={kpc} xTitle="kpc" yTitle="kpc" read={planeRead} onPick={pickPlane} />}
     {legend && <p className="map-legend">{legend}</p>}
     </section>

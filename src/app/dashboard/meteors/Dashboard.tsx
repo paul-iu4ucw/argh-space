@@ -20,9 +20,9 @@ function Spark({ v }: { v: number[] }) {
   const p = v.map((n, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(n).toFixed(1)}`).join("");
   return (
     <svg className="spark" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ height: H }}>
-      <defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#29b6f6" stopOpacity=".45" /><stop offset="1" stopColor="#29b6f6" stopOpacity="0" /></linearGradient></defs>
+      <defs><linearGradient id="sp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--acc)" stopOpacity=".45" /><stop offset="1" stopColor="var(--acc)" stopOpacity="0" /></linearGradient></defs>
       <path d={`${p}L${W},${H}L0,${H}Z`} fill="url(#sp)" />
-      <path d={p} fill="none" stroke="#29b6f6" strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+      <path d={p} fill="none" stroke="var(--acc)" strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -35,7 +35,7 @@ function NoiseGauge({ v }: { v: number | null | undefined }) {
   return (
     <div className="gauge">
       <svg viewBox="0 0 200 110">
-        <path d={`M${pt(0)}A${r},${r} 0 0 1 ${pt(1)}`} fill="none" stroke="rgba(90,110,180,.22)" strokeWidth={12} strokeLinecap="round" />
+        <path d={`M${pt(0)}A${r},${r} 0 0 1 ${pt(1)}`} fill="none" stroke="rgba(var(--ink-rgb),.14)" strokeWidth={12} strokeLinecap="round" />
         {v != null && <path d={`M${pt(0)}A${r},${r} 0 0 1 ${pt(Math.max(.001, k))}`} fill="none" stroke={col} strokeWidth={12} strokeLinecap="round" style={{ filter: `drop-shadow(0 0 8px ${col})`, transition: "all .8s" }} />}
         <text x={14} y={108} className="m-axis">{lo}</text><text x={186} y={108} textAnchor="end" className="m-axis">{hi}</text>
       </svg>
@@ -157,8 +157,8 @@ export default function Dashboard() {
 
             <section className="grid g-3">
               {[
-                ["Durata degli echi", "30 giorni · scala logaritmica", stats.data?.log_duration, "#29b6f6", (x: number) => { const v = 10 ** x; return v < 1 ? v.toFixed(2) : v.toFixed(v < 10 ? 1 : 0); }, "s", "Durata", false],
-                ["Doppler al picco", "30 giorni · Hz", stats.data?.doppler, "#8b6cff", (x: number) => String(x), "Hz", "Doppler", true],
+                ["Durata degli echi", "30 giorni · scala logaritmica", stats.data?.log_duration, "var(--acc)", (x: number) => { const v = 10 ** x; return v < 1 ? v.toFixed(2) : v.toFixed(v < 10 ? 1 : 0); }, "s", "Durata", false],
+                ["Doppler al picco", "30 giorni · Hz", stats.data?.doppler, "var(--acc2)", (x: number) => String(x), "Hz", "Doppler", true],
                 ["Diametro stimato", "30 giorni · mm, scala logaritmica", stats.data?.log_diam, "#ff9a5c", (x: number) => { const v = 10 ** x; return v < 1 ? v.toFixed(2) : v.toFixed(1); }, "mm", "Ø", false],
               ].map(([t, sub, h, c, f, u, lb, z], i) => (
                 <div key={t as string} className="m-card rise" style={d(300 + i * 40)}>

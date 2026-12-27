@@ -1,0 +1,85 @@
+/* Dashboard Radiotelescopio nello stile di Meteors: stesso fondo, riquadri, tasti e colori; qui senza le meteore che passano. */
+.mt.mt .live-boot, .mt.mt .live-warn { --c: var(--warn); }
+.mt.mt .live-idle { --c: var(--dim); }
+.mt.mt .live-idle .m-dot::after { animation: none; }
+.mt.mt .live .live-prov { font-style: normal; font-size: 10px; letter-spacing: .14em; text-transform: uppercase; color: var(--warn); border: 1px solid rgba(251,191,36,.5); border-radius: 999px; padding: 1px 8px; }
+.mt.mt .live small { display: block; }
+.mt.mt .hi-premise { display: flex; gap: 12px; align-items: flex-start; margin: 0 0 14px; padding: 12px 18px; border-radius: 14px; background: rgba(251,191,36,.06); border: 1px solid rgba(251,191,36,.35); color: var(--mute); font-size: 14px; }
+.mt.mt .hi-premise b { color: var(--fg); }
+.mt.mt .hi-premise svg { flex: none; color: var(--warn); margin-top: 2px; }
+
+/* griglia della pagina: indicatori, mappe + spettro, grafici larghi */
+.mt.mt .him { display: grid; gap: 14px; margin: 0; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.mt.mt .him > * { min-width: 0; }
+.mt.mt .hi-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
+.mt.mt .m-stat i { font-style: normal; }
+@media (min-width: 1356px) { .mt.mt .him { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: start; } .mt.mt .him > .hi-stats, .mt.mt .him > .him-wide, .mt.mt .him > .him-notes { grid-column: 1 / -1; } }
+.mt.mt .him-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 1100px) { .mt.mt .hi-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } .mt.mt .him-two { grid-template-columns: minmax(0, 1fr); } }
+
+/* riquadri: stessi di Meteors */
+.mt.mt .maps, .mt.mt .him-side > section, .mt.mt .him-player, .mt.mt .him-notes, .mt.mt .him-wide:not(.him-two), .mt.mt .him-two > section, .mt.mt .him-adv {
+  position: relative; background: rgba(var(--bg2-rgb),.62); border: 1px solid var(--line); border-radius: var(--r); padding: 18px 20px; backdrop-filter: blur(14px);
+  box-shadow: 0 10px 40px -18px rgba(0,0,0,.6), inset 0 1px 0 rgba(var(--ink-rgb),.04);
+}
+.mt.mt .him-side > section, .mt.mt .him-side { margin: 0; }
+.mt.mt .him h2 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.mt.mt .him section > p { margin: 0 0 12px; font-size: 13.5px; color: var(--mute); }
+.mt.mt .him-adv { padding: 0; }
+.mt.mt .him-adv summary { padding: 12px 18px; }
+.mt.mt .him-adv-body { border-top-color: var(--line); }
+.mt.mt .msel-btn, .mt.mt .msel-panel { background: #0a1024; border-color: var(--line); border-radius: 12px; }
+.mt.mt .him-player { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 14px; align-items: center; margin: 0; }
+.mt.mt .him-player output { color: var(--mute); font-size: 13.5px; }
+.mt.mt .him-player output b { color: var(--fg); }
+.mt.mt .him-player output em { margin-left: 8px; color: var(--warn); font-style: normal; }
+.mt.mt .him-player input[type=range] { accent-color: var(--acc); }
+.mt.mt .btn { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: rgba(var(--bg-rgb),.7); color: var(--fg); border-radius: 999px; padding: 8px 16px; cursor: pointer; font-size: 13.5px; transition: .2s; }
+.mt.mt .btn:hover { border-color: var(--acc); box-shadow: 0 0 18px rgba(var(--acc-rgb),.35); }
+.mt.mt .btn.small { padding: 7px 14px; }
+
+/* schede delle mappe: a pillola, come in Meteors */
+.mt.mt .maps-top { border-bottom: 0; align-items: center; margin-bottom: 12px; flex-wrap: wrap; }
+.mt.mt .sig-tabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: rgba(var(--bg-rgb),.7); border: 1px solid var(--line); margin: 0; border-bottom: 1px solid var(--line); width: max-content; max-width: 100%; flex: 0 1 auto; flex-wrap: wrap; }
+.mt.mt .sig-tabs button { border: 0; border-radius: 999px; padding: 8px 16px; color: var(--mute); transition: .2s; white-space: nowrap; }
+.mt.mt .sig-tabs button:hover { color: var(--fg); }
+.mt.mt .sig-tabs button[aria-selected="true"] { color: #04101a; background: linear-gradient(95deg, color-mix(in srgb, var(--acc) 72%, #fff), var(--acc)); box-shadow: 0 0 22px rgba(var(--acc-rgb),.5); font-weight: 700; }
+.mt.mt .maps-top > .btn { margin: 0 0 0 auto; }
+.mt.mt .maps > p { color: var(--mute); font-size: 13.5px; margin: 0 0 10px; }
+.mt.mt .map-bar button { border-radius: 999px; background: rgba(var(--bg-rgb),.7); border-color: var(--line); color: var(--mute); }
+.mt.mt .map-bar button:hover { color: var(--fg); border-color: var(--acc); }
+.mt.mt .map canvas { border-radius: 12px; }
+.mt.mt .map-key i { background-size: 100% 100%; box-shadow: 0 0 12px rgba(var(--acc-rgb),.25); }
+.mt.mt .map-note { background: rgba(251,191,36,.07); border-left-color: var(--warn); border-radius: 8px; }
+
+/* spettro del profilo */
+.mt.mt .him-svg text { fill: var(--dim); }
+.mt.mt .him-grid { stroke: rgba(var(--ink-rgb),.18); stroke-dasharray: 2 4; }
+.mt.mt .him-area { fill: rgba(var(--acc-rgb),.16); }
+.mt.mt .him-line { stroke: var(--acc); filter: drop-shadow(0 0 5px rgba(var(--acc-rgb),.7)); }
+.mt.mt .him-line.bad { stroke: var(--warn); filter: none; }
+.mt.mt .him-cursor { stroke: rgba(255,255,255,.5); }
+.mt.mt .him-mark { fill: #fff; stroke: var(--acc); }
+
+/* spettro dinamico e andamenti */
+.mt.mt .hw-box { position: relative; height: 300px; border-radius: 12px; overflow: hidden; cursor: crosshair; touch-action: pan-y; box-shadow: 0 0 0 1px var(--line); }
+.mt.mt .hw-box canvas { display: block; width: 100%; height: 100%; image-rendering: pixelated; }
+.mt.mt .hw-row { position: absolute; left: 0; right: 0; min-height: 3px; box-shadow: 0 0 0 1.5px #fff, 0 0 14px 2px rgba(var(--acc-rgb),.9); pointer-events: none; }
+.mt.mt .hw-col { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,.7); pointer-events: none; }
+.mt.mt .hw-axis { position: relative; height: 34px; margin-top: 4px; font-size: 12px; color: var(--dim); }
+.mt.mt .hw-axis span { position: absolute; transform: translateX(-50%); }
+.mt.mt .hw-axis em { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); font-style: normal; }
+.mt.mt .ht { display: block; width: 100%; height: auto; touch-action: pan-y; cursor: crosshair; }
+.mt.mt .ht text { font: 11.5px system-ui; fill: var(--dim); }
+.mt.mt .ht .ht-u { fill: var(--mute); }
+.mt.mt .ht-g { stroke: rgba(var(--ink-rgb),.16); stroke-dasharray: 2 4; }
+.mt.mt .ht-c { stroke: rgba(255,255,255,.55); stroke-width: 1; stroke-dasharray: 3 3; }
+
+.mt.mt .him-notes ul { color: var(--mute); }
+.mt.mt .him-notes a { color: var(--acc); }
+.mt.mt .map-legend { color: var(--mute); }
+
+/* «Avanzate» sta nella colonna a destra, sotto la riproduzione; l'elenco aperto deve stare sopra ai riquadri che seguono */
+.mt.mt .him-adv { z-index: 30; overflow: visible; }
+.mt.mt .msel-panel { z-index: 40; box-shadow: 0 24px 50px -12px rgba(0,0,0,.7); background: var(--panel); }
+.mt.mt .msel { max-width: none; }

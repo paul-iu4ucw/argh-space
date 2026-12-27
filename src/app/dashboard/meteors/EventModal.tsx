@@ -47,7 +47,7 @@ function Light({ e, pos }: { e: EvFull; pos: number | null }) {
       {W > 0 && <svg width={W} height={H}>
         <defs><linearGradient id="lcg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={c} stopOpacity=".4" /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient></defs>
         {[0, mx / 2, mx].map((v) => <g key={v}><line x1={L} x2={W - R} y1={Y(v)} y2={Y(v)} className="gridl" /><text x={L - 6} y={Y(v) + 4} textAnchor="end" className="m-axis">{v.toFixed(0)}</text></g>)}
-        <line x1={X(0)} x2={X(0)} y1={T} y2={T + ih} stroke="rgba(255,255,255,.3)" strokeDasharray="3 3" />
+        <line x1={X(0)} x2={X(0)} y1={T} y2={T + ih} stroke="rgba(var(--ink-rgb),.3)" strokeDasharray="3 3" />
         {pos != null && (() => { const x = X(pos + e.lc_t0 - e.ts_start); return <line x1={x} x2={x} y1={T} y2={T + ih} className="playhead-l" />; })()}
         <path d={`${d}L${X(t1)},${Y(0)}L${X(t0)},${Y(0)}Z`} fill="url(#lcg)" />
         <path d={d} fill="none" stroke={c} strokeWidth={2} strokeLinejoin="round" />

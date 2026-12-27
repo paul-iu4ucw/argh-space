@@ -22,9 +22,9 @@ export default function Histogram({ h, color, fmt, unit, label, zero }: {
           const i = Math.floor((e.clientX - e.currentTarget.getBoundingClientRect().left - L) / bw); setHov(i >= 0 && i < n ? i : null);
         }}>
           {ticks(max, 3).map((t) => (<g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="gridl" /><text x={L - 6} y={y(t) + 4} textAnchor="end" className="m-axis">{t}</text></g>))}
-          {zero && h.edges[0] < 0 && h.edges[n] > 0 && (() => { const z = L + (-h.edges[0] / (h.edges[n] - h.edges[0])) * iw; return <line x1={z} x2={z} y1={T} y2={T + ih} stroke="rgba(255,255,255,.3)" strokeDasharray="3 3" />; })()}
+          {zero && h.edges[0] < 0 && h.edges[n] > 0 && (() => { const z = L + (-h.edges[0] / (h.edges[n] - h.edges[0])) * iw; return <line x1={z} x2={z} y1={T} y2={T + ih} stroke="rgba(var(--ink-rgb),.3)" strokeDasharray="3 3" />; })()}
           {h.counts.map((v, i) => v > 0 && <rect key={i} x={xs(i) + (bw > 6 ? 1 : 0)} width={Math.max(1, bw - (bw > 6 ? 2 : 0))} y={y(v)} height={ih - (y(v) - T)} rx={Math.min(3, bw / 3)} fill={color} opacity={hov == null || hov === i ? 1 : .5} />)}
-          {hov != null && <rect x={xs(hov)} y={T} width={bw} height={ih} fill="rgba(255,255,255,.05)" />}
+          {hov != null && <rect x={xs(hov)} y={T} width={bw} height={ih} fill="rgba(var(--ink-rgb),.06)" />}
           {h.counts.map((_, i) => i % every === 0 && <text key={i} x={xs(i)} y={H - 6} textAnchor="middle" className="m-axis">{fmt(h.edges[i])}</text>)}
         </svg>
       )}

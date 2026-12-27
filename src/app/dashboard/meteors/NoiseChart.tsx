@@ -45,7 +45,7 @@ export default function NoiseChart({ data }: { data: [number, number][] | undefi
             <text x={L} y={T - 1} className="m-axis" style={{ fill: "var(--ok)" }}>dB</text>
             <path d={`${path}L${X(t1)},${T + ih}L${X(t0)},${T + ih}Z`} fill="url(#nz)" />
             <path d={path} fill="none" stroke="#4ade80" strokeWidth={2} strokeLinejoin="round" />
-            {hp && <g><line x1={X(hp[0])} x2={X(hp[0])} y1={T} y2={T + ih} stroke="rgba(255,255,255,.35)" /><circle cx={X(hp[0])} cy={Y(hp[1])} r={4.5} fill="#4ade80" stroke="#050816" strokeWidth={2} /></g>}
+            {hp && <g><line x1={X(hp[0])} x2={X(hp[0])} y1={T} y2={T + ih} stroke="rgba(var(--ink-rgb),.35)" /><circle cx={X(hp[0])} cy={Y(hp[1])} r={4.5} fill="#4ade80" stroke="#050816" strokeWidth={2} /></g>}
           </svg>
         ) : <div className="empty" style={{ height: H }}>Nessun dato di rumore in questo intervallo</div>}
         {hp && <div className="m-tip" style={{ left: Math.min(Math.max(X(hp[0]), 80), W - 80), top: Math.max(34, Y(hp[1]) - 10) }}>

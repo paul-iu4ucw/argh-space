@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 type Star = { x: number; y: number; r: number; a: number; sp: number; ph: number; hue: number };
 type Meteor = { x: number; y: number; vx: number; vy: number; life: number };
 
-export default function Starfield() {
+export default function Starfield({ shooting = true }: { shooting?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -47,7 +47,7 @@ export default function Starfield() {
         ctx.fillStyle = `hsl(${s.hue} 90% 85%)`;
         ctx.beginPath(); ctx.arc(x, y, s.r, 0, 6.283); ctx.fill();
       }
-      if (!reduce) {
+      if (!reduce && shooting) {
         if (t > nextMeteor) {
           nextMeteor = t + 6000 + Math.random() * 9000;
           const fromLeft = Math.random() < 0.5;
@@ -78,7 +78,7 @@ export default function Starfield() {
       ro.disconnect();
       window.removeEventListener("pointermove", onMove);
     };
-  }, []);
+  }, [shooting]);
 
   return <canvas ref={ref} className="starfield" aria-hidden />;
 }

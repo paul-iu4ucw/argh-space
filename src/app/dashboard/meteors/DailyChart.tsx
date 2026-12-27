@@ -46,7 +46,7 @@ export default function DailyChart({ data }: { data: Daily | null }) {
                 <text x={Math.min(Math.max(x + 3, L), W - R - 60)} y={4 + lanes[i] * 15 + 13} className="m-axis" style={{ fill: c, fontSize: 11 }}>{s.name}</text>
               </g>); })}
             {ticks(max, 4).map((t) => (<g key={t}><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} className="gridl" /><text x={L - 8} y={y(t) + 4} textAnchor="end" className="m-axis">{t}</text></g>))}
-            {hov != null && <rect x={L + hov * bw} y={T} width={bw} height={ih} fill="rgba(41,182,246,.1)" />}
+            {hov != null && <rect x={L + hov * bw} y={T} width={bw} height={ih} fill="rgba(var(--acc-rgb),.1)" />}
             {Array.from({ length: n }, (_, i) => {
               let acc = 0;
               return ORDER.map((k, j) => {

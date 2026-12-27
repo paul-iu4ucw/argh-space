@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Heat } from "./lib/types";
 import { seq } from "./lib/colormap";
+import { cssVar, themeRgb } from "../theme-ramp";
 import { p2 } from "./lib/format";
 import { useWidth } from "./lib/api";
 
@@ -20,15 +21,15 @@ export default function Heatmap({ heat, days }: { heat: Heat | null; days: numbe
     c.width = W * dpr; c.height = H * dpr; c.style.height = H + "px";
     const g = c.getContext("2d")!; g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
     heat.matrix.forEach((row, i) => row.forEach((v, h) => {
-      g.fillStyle = v === 0 ? "rgba(40,55,110,.22)" : seq(Math.sqrt(v / mx));
+      g.fillStyle = v === 0 ? `rgba(${themeRgb().acc.join(",")},.07)` : seq(Math.sqrt(v / mx));
       const x = L + i * cw, y = T + (23 - h) * ch, gap = cw > 5 ? 1.5 : cw > 2.5 ? .6 : 0;
       g.beginPath(); (g as CanvasRenderingContext2D & { roundRect: (...a: number[]) => void }).roundRect(x, y, Math.max(1, cw - gap), ch - 1.5, cw > 5 ? 2 : 0); g.fill();
     }));
-    g.fillStyle = "#7f8bb0"; g.font = "11px Play, system-ui";
+    g.fillStyle = cssVar("--mute", "#7f8bb0"); g.font = "11px Play, system-ui";
     for (let h = 0; h < 24; h += 3) g.fillText(p2(h) + "h", 2, T + (23 - h) * ch + ch - 2);
     const step = Math.max(1, Math.ceil(46 / Math.max(cw, 1)));
     heat.labels.forEach((l, i) => { if (i % step === 0) g.fillText(l, L + i * cw, H - 6); });
-    if (hov) { g.strokeStyle = "#fff"; g.lineWidth = 1.5; g.strokeRect(L + hov.d * cw, T + (23 - hov.h) * ch, Math.max(1, cw - 1), ch - 1.5); }
+    if (hov) { g.strokeStyle = cssVar("--fg", "#fff"); g.lineWidth = 1.5; g.strokeRect(L + hov.d * cw, T + (23 - hov.h) * ch, Math.max(1, cw - 1), ch - 1.5); }
   }, [heat, W, cw, mx, H, hov]);
 
   if (!heat) return <div ref={ref} className="m-skel" style={{ height: H }} />;

@@ -32,10 +32,10 @@ export function LiveCard({ live, lang }: { live: LiveState; lang: Lang }) {
   else if (live.fase === "registrazione" && p) { tone = "on"; title = T.on; provisional = true; sub = T.onSub(p.az.toFixed(0), p.el.toFixed(0), p.incertezza !== null ? ` ±${p.incertezza.toFixed(0)}°` : ""); }
   else { tone = "boot"; title = T.boot; provisional = true; sub = T.bootSub(live.profili); }
   return (
-    <div className={`live-card ${tone}`} role="status" aria-label={T.aria}>
-      <i aria-hidden />
+    <div className={`live live-${tone === "on" ? "ok" : tone}`} role="status" aria-label={T.aria}>
+      <div className="m-dot" aria-hidden />
       <div><b>{title}</b><small>{sub}</small></div>
-      {provisional && <em>{T.provisional}</em>}
+      {provisional && <em className="live-prov">{T.provisional}</em>}
     </div>
   );
 }
