@@ -14,8 +14,13 @@ function Waterfall({ e, pos }: { e: EvFull; pos: number | null }) {
     const raw = b64(e.wf), R = e.wf_rows, C = e.wf_cols;
     const off = document.createElement("canvas"); off.width = R; off.height = C;
     const g = off.getContext("2d")!, img = g.createImageData(R, C);
+    // contrasto automatico per evento: il rumore tipico (70° percentile) è il nero, il massimo dell'evento il colore più chiaro
+    const hist = new Array(256).fill(0); let mxv = 0;
+    for (let i = 0; i < R * C; i++) { hist[raw[i]]++; if (raw[i] > mxv) mxv = raw[i]; }
+    let acc = 0, lo = 0; for (; lo < 255; lo++) { acc += hist[lo]; if (acc >= R * C * 0.7) break; }
+    const hi = Math.max(mxv, lo + 40);
     for (let r = 0; r < R; r++) for (let k = 0; k < C; k++) {
-      const [a, b, d] = hot(raw[r * C + k] / 255 * 1.6 - 0.05), o = ((C - 1 - k) * R + r) * 4;
+      const [a, b, d] = hot(Math.pow(Math.max(0, (raw[r * C + k] - lo) / (hi - lo)), 0.8)), o = ((C - 1 - k) * R + r) * 4;
       img.data[o] = a; img.data[o + 1] = b; img.data[o + 2] = d; img.data[o + 3] = 255;
     }
     g.putImageData(img, 0, 0);
